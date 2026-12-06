@@ -39,7 +39,6 @@ public class ConflictResolverTest {
         assertThat(resolution.conflictCopies.get(0).localPath)
                 .isEqualTo("notes/todo.conflict-" + ConflictResolver.timestamp(1_700_000_000_000L) + "-remote.md");
         assertThat(new String(resolution.conflictCopies.get(0).content, StandardCharsets.UTF_8)).isEqualTo("remote");
-        assertThat(resolution.needsUserDecision).isFalse();
     }
 
     @Test
@@ -56,21 +55,6 @@ public class ConflictResolverTest {
         assertThat(new String(resolution.winnerContent, StandardCharsets.UTF_8)).isEqualTo("remote");
         assertThat(resolution.archives).hasSize(1);
         assertThat(resolution.conflictCopies).isEmpty();
-    }
-
-    @Test
-    public void manualPolicyAsksTheUser() {
-        final ConflictResolver.Resolution resolution = _resolver.resolve(
-                "todo.md",
-                version(ConflictResolver.SOURCE_LOCAL, "local", 1000L),
-                version(ConflictResolver.SOURCE_REMOTE, "remote", 2000L),
-                1_700_000_000_000L,
-                "phone",
-                SyncOptions.ConflictPolicy.MANUAL);
-
-        assertThat(resolution.needsUserDecision).isTrue();
-        assertThat(resolution.winnerSource).isNull();
-        assertThat(resolution.archives).hasSize(2);
     }
 
     @Test

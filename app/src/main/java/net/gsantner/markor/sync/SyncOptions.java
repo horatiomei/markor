@@ -18,9 +18,7 @@ public class SyncOptions {
         /** Keep the local version as main file, store the remote version as conflict copy */
         KEEP_BOTH,
         /** The version with the newer timestamp wins, the other one is archived */
-        NEWEST_WINS,
-        /** Do not resolve automatically, the user has to choose */
-        MANUAL
+        NEWEST_WINS
     }
 
     /** Propagate deletions between the local and the remote storage */

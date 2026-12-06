@@ -20,6 +20,7 @@ To-Do 与 QuickNote 默认存放在笔记本目录下的 `.markor` 目录中：
 └── ...                      你的笔记（正常参与同步）
 ```
 
+- 默认笔记本目录固定为 `Documents/markor`（所有构建版本一致，不受应用显示名影响）。
 - 升级旧版本时，原本直接位于笔记本目录下的 `todo.txt` / `QuickNote.md` 会**移动**到 `.markor/`；若用户曾手动指定过其它位置，则保留原设置不变。
 - 更换笔记本目录时，To-Do 与 QuickNote 会跟随移动。
 - 需要自定义位置时：设置 → 其他 → 待办与速记位置 → 关闭“使用笔记本默认位置”。
@@ -66,13 +67,14 @@ PROPFIND / GET / PUT / DELETE / MKCOL / MOVE 与 Basic 认证。
 1. **全量归档**：每个版本写入 `.markor/conflicts/<文件路径>/<时间戳>-<来源>-<设备>.<扩展名>`，该目录会同步到其它设备。
 2. **冲突副本**：除归档外，在原目录生成用户可见副本 `原名.conflict-20261206-151500-remote.md`，保证任何一端都能看到对方改了什么。
 
-三种裁决策略（设置 → 同步 → 冲突处理方式）：
+两种裁决策略（设置 → 同步 → 冲突处理方式）：
 
 | 策略 | 行为 |
 |---|---|
 | **保留双方（默认）** | 本地版作为主文件，远端版存为 `.conflict-…` 副本；主文件上传到远端 |
 | 最新版本优先 | 按修改时间取新，旧版本归档 |
-| 每次询问 | 两个版本都归档，交给用户手动处理 |
+
+> 冲突一律自动处理，不会反复弹窗询问。
 
 ## 5. 触发方式
 
@@ -102,10 +104,11 @@ PROPFIND / GET / PUT / DELETE / MKCOL / MOVE 与 Basic 认证。
 - `.github/workflows/build-android-project.yml`：推送与 PR 触发构建、lint、单元测试，并新增 `unit-tests` 任务单独输出测试报告。
 - `.github/workflows/release.yml`：推送 `v*` 标签或手动触发 → 设置版本号 → 构建 release APK → 创建 GitHub Release。
   - 版本号由 `scripts/set_version.sh` 写入 `app/build.gradle`。
-  - 如配置了密钥仓库 Secrets（`MARKOR_KEYSTORE_BASE64`、`MARKOR_KEYSTORE_PASSWORD`、`MARKOR_KEY_ALIAS`、`MARKOR_KEY_PASSWORD`），APK 会自动签名；否则产出未签名 APK。
+  - **未配置签名密钥时发布流程会直接失败并给出提示**（Android 无法安装未签名 APK）；确需产出未签名包可手动触发并勾选 `allow_unsigned`。
+- `.github/workflows/generate-keystore.yml`：手动触发 → 用 keytool 生成签名密钥 → 在运行摘要中给出 4 个仓库 Secret 的填法，密钥文件作为 artifact 提供（不进代码库）。
 
 ## 9. 已知限制
 
 - 仅支持 Basic 认证（Digest / OAuth 令牌未实现）。
-- 服务器不提供 ETag 时，为准确判断远端改动会下载文件计算哈希，流量较大。
+- 服务器不提供 ETag 时，首次同步会下载文件计算哈希；之后只要远端的（大小、修改时间）未变，就复用上次的哈希，不再重复下载。
 - 单次同步为全量比对，笔记数量很大时耗时会增加。

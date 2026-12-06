@@ -173,13 +173,11 @@
     <string-array name="pref_arrdisp__sync_conflict_policies" translatable="false">
         <item translatable="false">@string/sync_conflict_policy_keep_both</item>
         <item translatable="false">@string/sync_conflict_policy_newest_wins</item>
-        <item translatable="false">@string/sync_conflict_policy_manual</item>
     </string-array>
 
     <string-array name="pref_arrkeys__sync_conflict_policies" translatable="false">
         <item translatable="false">keep_both</item>
         <item translatable="false">newest_wins</item>
-        <item translatable="false">manual</item>
     </string-array>
 
     <string-array name="pref_arrdisp__backup_targets" translatable="false">

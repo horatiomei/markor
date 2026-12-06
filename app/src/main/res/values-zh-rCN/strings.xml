@@ -527,7 +527,6 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_conflict_policy">冲突处理方式</string>
     <string name="sync_conflict_policy_keep_both">保留双方</string>
     <string name="sync_conflict_policy_newest_wins">最新版本优先</string>
-    <string name="sync_conflict_policy_manual">每次询问</string>
     <string name="sync_conflict_policy_keep_both_summary">本地版本作为主文件，另一个版本保存为冲突副本</string>
     <string name="sync_propagate_deletions">同步删除操作</string>
     <string name="sync_propagate_deletions_summary">一端删除的文件会在另一端删除（远端删除的文件会先移入远端回收站）</string>

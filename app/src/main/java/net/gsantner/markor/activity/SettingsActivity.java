@@ -292,8 +292,6 @@ public class SettingsActivity extends MarkorBaseActivity {
                 final String value = prefs.getString(key, "keep_both");
                 if ("newest_wins".equals(value)) {
                     _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.NEWEST_WINS);
-                } else if ("manual".equals(value)) {
-                    _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.MANUAL);
                 } else {
                     _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.KEEP_BOTH);
                 }

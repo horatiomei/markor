@@ -95,7 +95,7 @@ public class SyncManager {
 
         try {
             final Map<String, SyncEntry> localEntries = scanLocal(notebook, options);
-            final Map<String, SyncEntry> remoteEntries = scanRemote(remote);
+            final Map<String, SyncEntry> remoteEntries = scanRemote(remote, state.files);
 
             final SyncPlan plan = new SyncEngine().buildPlan(localEntries, remoteEntries, state.files, options);
             final String snapshotDir = options.createSnapshot ? ".markor/snapshots/" + ConflictResolver.timestamp(System.currentTimeMillis()) : null;
@@ -264,15 +264,6 @@ public class SyncManager {
         result.conflicts++;
         result.conflictPaths.add(action.path);
 
-        if (resolution.needsUserDecision) {
-            // Keep both versions in the archive, the user decides which one to use
-            for (final ConflictResolver.Archive archive : resolution.archives) {
-                SyncUtil.writeFile(new File(notebook, archive.relativePath), archive.content);
-            }
-            log.append("conflict", action.path, "needs manual decision");
-            return;
-        }
-
         // Archive all versions that are not the main file
         for (final ConflictResolver.Archive archive : resolution.archives) {
             SyncUtil.writeFile(new File(notebook, archive.relativePath), archive.content);
@@ -363,19 +354,31 @@ public class SyncManager {
     }
 
     /**
-     * Collect all files of the remote storage. Files without entity tag are downloaded
-     * to calculate their content hash, otherwise changes could not be detected.
+     * Collect all files of the remote storage.
+     * <p>
+     * Files with an entity tag can be checked without any transfer. For servers without
+     * entity tag the hash of the last synchronization is reused as long as size and
+     * modification time did not change, so that only changed files have to be downloaded.
      */
-    public static Map<String, SyncEntry> scanRemote(final WebDavStorage remote) throws IOException {
+    public static Map<String, SyncEntry> scanRemote(final WebDavStorage remote,
+                                                      final Map<String, SyncStateEntry> state) throws IOException {
         final Map<String, SyncEntry> entries = new LinkedHashMap<>();
         for (final SyncEntry entry : remote.list()) {
             if (entry.etag != null && !entry.etag.isEmpty()) {
                 entries.put(entry.path, entry);
-            } else {
-                final byte[] data = remote.read(entry.path);
-                entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
-                        data != null ? SyncUtil.sha256(data) : null, entry.etag));
+                continue;
             }
+            final SyncStateEntry previous = state != null ? state.get(entry.path) : null;
+            if (previous != null && previous.remoteHash != null && !previous.remoteHash.isEmpty()
+                    && previous.remoteSize == entry.size && previous.remoteLastModified == entry.lastModified) {
+                // Remote file did not change since the last synchronization - reuse known hash
+                entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
+                        previous.remoteHash, entry.etag));
+                continue;
+            }
+            final byte[] data = remote.read(entry.path);
+            entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
+                    data != null ? SyncUtil.sha256(data) : null, entry.etag));
         }
         return entries;
     }

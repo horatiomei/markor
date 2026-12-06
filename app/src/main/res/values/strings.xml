@@ -556,7 +556,6 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_conflict_policy">Conflict handling</string>
     <string name="sync_conflict_policy_keep_both">Keep both versions</string>
     <string name="sync_conflict_policy_newest_wins">Newest version wins</string>
-    <string name="sync_conflict_policy_manual">Ask every time</string>
     <string name="sync_conflict_policy_keep_both_summary">The local version stays the main file, the other version is stored as a conflict copy</string>
     <string name="sync_propagate_deletions">Propagate deletions</string>
     <string name="sync_propagate_deletions_summary">A file deleted on one side is deleted on the other side too. Deleted remote files are moved to a remote trash folder first</string>

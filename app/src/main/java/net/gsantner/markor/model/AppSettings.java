@@ -112,10 +112,11 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     }
 
     public File getDefaultNotebookFile() {
+        // Independent of the app name, so that all builds use the same default folder
         return GsFileUtils.join(
                 Environment.getExternalStorageDirectory(),
                 "Documents",
-                rstr(R.string.app_name).toLowerCase(Locale.ROOT));
+                rstr(R.string.notebook_default_dirname));
     }
 
     /**
@@ -1415,8 +1416,6 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
         switch (value) {
             case "newest_wins":
                 return SyncOptions.ConflictPolicy.NEWEST_WINS;
-            case "manual":
-                return SyncOptions.ConflictPolicy.MANUAL;
             default:
                 return SyncOptions.ConflictPolicy.KEEP_BOTH;
         }
@@ -1427,9 +1426,6 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
         switch (policy) {
             case NEWEST_WINS:
                 value = "newest_wins";
-                break;
-            case MANUAL:
-                value = "manual";
                 break;
             default:
                 value = "keep_both";

@@ -12,6 +12,10 @@ on:
       release_notes:
         description: 'Release notes'
         required: false
+      allow_unsigned:
+        description: 'Allow building without a signing key (the APK cannot be installed)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -47,9 +51,10 @@ jobs:
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
         ./scripts/set_version.sh "$VERSION"
 
-    - name: "Setup: Keystore (optional)"
+    - name: "Setup: Keystore"
       env:
         MARKOR_KEYSTORE_BASE64: ${{ secrets.MARKOR_KEYSTORE_BASE64 }}
+        ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
       run: |
         set -euo pipefail
         if [ -n "${MARKOR_KEYSTORE_BASE64}" ]; then
@@ -57,7 +62,14 @@ jobs:
           echo "MARKOR_KEYSTORE=$RUNNER_TEMP/markor.keystore" >> "$GITHUB_ENV"
           echo "Keystore found, release APK will be signed"
         else
-          echo "No keystore secret found, release APK will be unsigned"
+          echo "::error::No signing key configured. Android refuses to install unsigned APKs."
+          echo "Add the repository secrets MARKOR_KEYSTORE_BASE64, MARKOR_KEYSTORE_PASSWORD,"
+          echo "MARKOR_KEY_ALIAS and MARKOR_KEY_PASSWORD (see workflow Generate keystore),"
+          echo "or run this workflow with allow_unsigned=true if you only want the raw APK."
+          if [ "${ALLOW_UNSIGNED:-false}" != "true" ]; then
+            exit 1
+          fi
+          echo "WARNING: building an unsigned APK - it cannot be installed on a device"
         fi
 
     - name: "Build: Release APK"

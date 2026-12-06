@@ -74,7 +74,7 @@ public class ConflictResolver {
      * The result of a conflict resolution
      */
     public static class Resolution {
-        /** Source of the version that becomes the main file, null for MANUAL policy */
+        /** Source of the version that becomes the main file */
         public String winnerSource;
         /** Content of the version that becomes the main file */
         public byte[] winnerContent;
@@ -82,8 +82,6 @@ public class ConflictResolver {
         public final List<Archive> archives = new ArrayList<>();
         /** Copies of the other version(s), stored next to the main file */
         public final List<ConflictCopy> conflictCopies = new ArrayList<>();
-        /** true if the user has to decide which version to use */
-        public boolean needsUserDecision;
     }
 
     public Resolution resolve(final String path, final Version local, final Version remote,
@@ -91,13 +89,6 @@ public class ConflictResolver {
                                final SyncOptions.ConflictPolicy policy) {
         final Resolution resolution = new Resolution();
         final String timestamp = timestamp(nowMillis);
-
-        if (policy == SyncOptions.ConflictPolicy.MANUAL) {
-            resolution.needsUserDecision = true;
-            resolution.archives.add(archive(path, timestamp, SOURCE_LOCAL, deviceId, local));
-            resolution.archives.add(archive(path, timestamp, SOURCE_REMOTE, deviceId, remote));
-            return resolution;
-        }
 
         if (policy == SyncOptions.ConflictPolicy.NEWEST_WINS) {
             final boolean localIsNewer = local.lastModified >= remote.lastModified;
