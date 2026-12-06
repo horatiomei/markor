@@ -49,6 +49,25 @@ public class SyncScheduler {
     }
 
     /**
+     * Run a synchronization if the last one is older than the configured interval.
+     * Used on app start so that changes of other devices are fetched soon.
+     */
+    public static void requestSyncIfDue(final Context context) {
+        final Context appContext = context.getApplicationContext();
+        new Thread(() -> {
+            final AppSettings settings = AppSettings.get(appContext);
+            if (!settings.isSyncEnabled() || !settings.isSyncAutoEnabled() || !settings.isWebDavConfigured()) {
+                return;
+            }
+            final SyncStateStore.State state = new SyncStateStore(settings.getAppDirectory()).load();
+            final long interval = Math.max(15, settings.getSyncIntervalMinutes()) * 60 * 1000L;
+            if (System.currentTimeMillis() - state.lastSyncMillis >= interval) {
+                SyncManager.sync(appContext);
+            }
+        }).start();
+    }
+
+    /**
      * Request a synchronization after a document was saved. Requests that come in
      * too shortly after the last synchronization are ignored.
      */

@@ -287,6 +287,9 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
     public boolean onCreateOptionsMenu(final Menu menu) {
         getMenuInflater().inflate(R.menu.main__menu, menu);
         menu.findItem(R.id.action_settings).setVisible(_appSettings.isShowSettingsOptionInMainToolbar());
+        final boolean syncVisible = _appSettings.isSyncEnabled() || _appSettings.isWebDavConfigured();
+        menu.findItem(R.id.action_sync).setVisible(syncVisible);
+        menu.findItem(R.id.action_sync_log).setVisible(syncVisible);
 
         _cu.tintMenuItems(menu, true, _cu.rcolor(this, R.color.dark__primary_text));
         _cu.setSubMenuIconsVisibility(menu, true);

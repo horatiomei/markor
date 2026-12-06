@@ -50,6 +50,7 @@ public class ApplicationObject extends Application {
         // Schedule the automatic synchronization
         try {
             SyncScheduler.schedule(this);
+            SyncScheduler.requestSyncIfDue(this);
         } catch (Exception ignored) {
         }
 
