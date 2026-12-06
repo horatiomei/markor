@@ -30,6 +30,7 @@ import net.gsantner.markor.R;
 import net.gsantner.markor.activity.MarkorBaseActivity;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.sync.SyncOptions;
 import net.gsantner.markor.util.ShortcutUtils;
 import net.gsantner.opoc.format.GsTextUtils;
 import net.gsantner.opoc.frontend.filebrowser.GsFileBrowserListAdapter;
@@ -1289,5 +1290,209 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
 
     public boolean getFormatShareAsLink() {
         return getBool(R.string.pref_key__format_share_as_link, true);
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // WebDAV and synchronization
+    // ------------------------------------------------------------------------------------------
+
+    public boolean isWebDavConfigured() {
+        return !TextUtils.isEmpty(getWebDavUrl());
+    }
+
+    public String getWebDavUrl() {
+        return getString(R.string.pref_key__webdav_url, "");
+    }
+
+    public void setWebDavUrl(final String value) {
+        setString(R.string.pref_key__webdav_url, value != null ? value.trim() : "");
+    }
+
+    public String getWebDavUsername() {
+        return getString(R.string.pref_key__webdav_username, "");
+    }
+
+    public void setWebDavUsername(final String value) {
+        setString(R.string.pref_key__webdav_username, value != null ? value.trim() : "");
+    }
+
+    /**
+     * The WebDAV password is stored encrypted (API 23 and newer), plain in preferences otherwise.
+     * It is never part of a settings backup (keys containing "password" are excluded).
+     */
+    public String getWebDavPassword() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            final char[] key = new PasswordStore(getContext()).loadKey(R.string.pref_key__webdav_password);
+            return key != null && key.length > 0 ? new String(key) : "";
+        }
+        return getString(R.string.pref_key__webdav_password, "");
+    }
+
+    public void setWebDavPassword(final String value) {
+        final String password = value != null ? value : "";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password);
+        } else {
+            setString(R.string.pref_key__webdav_password, password);
+        }
+    }
+
+    /**
+     * @return name of the folder on the remote storage that holds the notebook
+     */
+    public String getWebDavRemoteDirectory() {
+        final String value = getString(R.string.pref_key__webdav_remote_directory, "");
+        if (!TextUtils.isEmpty(value)) {
+            return value.trim();
+        }
+        final String name = getNotebookDirectory().getName();
+        return TextUtils.isEmpty(name) ? "markor" : name;
+    }
+
+    public void setWebDavRemoteDirectory(final String value) {
+        setString(R.string.pref_key__webdav_remote_directory, value != null ? value.trim() : "");
+    }
+
+    public int getWebDavTimeoutSeconds() {
+        return getInt(R.string.pref_key__webdav_timeout_seconds, 20);
+    }
+
+    public void setWebDavTimeoutSeconds(final int value) {
+        setInt(R.string.pref_key__webdav_timeout_seconds, value);
+    }
+
+    public boolean isWebDavAllowCleartext() {
+        return getBool(R.string.pref_key__webdav_allow_cleartext, false);
+    }
+
+    public void setWebDavAllowCleartext(final boolean value) {
+        setBool(R.string.pref_key__webdav_allow_cleartext, value);
+    }
+
+    public boolean isSyncEnabled() {
+        return getBool(R.string.pref_key__sync_enabled, false);
+    }
+
+    public void setSyncEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_enabled, value);
+    }
+
+    public boolean isSyncAutoEnabled() {
+        return getBool(R.string.pref_key__sync_auto, true);
+    }
+
+    public void setSyncAutoEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_auto, value);
+    }
+
+    public int getSyncIntervalMinutes() {
+        return getInt(R.string.pref_key__sync_interval_minutes, 60);
+    }
+
+    public void setSyncIntervalMinutes(final int value) {
+        setInt(R.string.pref_key__sync_interval_minutes, value);
+    }
+
+    public boolean isSyncPropagateDeletions() {
+        return getBool(R.string.pref_key__sync_propagate_deletions, true);
+    }
+
+    public void setSyncPropagateDeletions(final boolean value) {
+        setBool(R.string.pref_key__sync_propagate_deletions, value);
+    }
+
+    public SyncOptions.ConflictPolicy getSyncConflictPolicy() {
+        final String value = getString(R.string.pref_key__sync_conflict_policy, "keep_both");
+        switch (value) {
+            case "newest_wins":
+                return SyncOptions.ConflictPolicy.NEWEST_WINS;
+            case "manual":
+                return SyncOptions.ConflictPolicy.MANUAL;
+            default:
+                return SyncOptions.ConflictPolicy.KEEP_BOTH;
+        }
+    }
+
+    public void setSyncConflictPolicy(final SyncOptions.ConflictPolicy policy) {
+        final String value;
+        switch (policy) {
+            case NEWEST_WINS:
+                value = "newest_wins";
+                break;
+            case MANUAL:
+                value = "manual";
+                break;
+            default:
+                value = "keep_both";
+                break;
+        }
+        setString(R.string.pref_key__sync_conflict_policy, value);
+    }
+
+    public boolean isSyncIncludeHiddenFiles() {
+        return getBool(R.string.pref_key__sync_include_hidden_files, false);
+    }
+
+    public void setSyncIncludeHiddenFiles(final boolean value) {
+        setBool(R.string.pref_key__sync_include_hidden_files, value);
+    }
+
+    public int getSyncMaxFileSizeMb() {
+        return getInt(R.string.pref_key__sync_max_file_size_mb, 20);
+    }
+
+    public void setSyncMaxFileSizeMb(final int value) {
+        setInt(R.string.pref_key__sync_max_file_size_mb, value);
+    }
+
+    public boolean isSyncSnapshotEnabled() {
+        return getBool(R.string.pref_key__sync_snapshot, true);
+    }
+
+    public void setSyncSnapshotEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_snapshot, value);
+    }
+
+    /**
+     * @return a stable id of this device, used to name conflict copies
+     */
+    public String getSyncDeviceId() {
+        String id = getString(R.string.pref_key__sync_device_id, "");
+        if (TextUtils.isEmpty(id)) {
+            id = java.util.UUID.randomUUID().toString().substring(0, 8);
+            setString(R.string.pref_key__sync_device_id, id);
+        }
+        return id;
+    }
+
+    /**
+     * @return where backups are written to and restored from
+     */
+    public String getBackupTarget() {
+        return getString(R.string.pref_key__backup_target, "local");
+    }
+
+    public void setBackupTarget(final String value) {
+        setString(R.string.pref_key__backup_target, value != null ? value : "local");
+    }
+
+    /**
+     * @return folder on the remote storage that holds the backup files
+     */
+    public String getWebDavBackupFolder() {
+        final String value = getString(R.string.pref_key__webdav_backup_folder, "");
+        return TextUtils.isEmpty(value) ? "markor-backups" : value.trim();
+    }
+
+    public void setWebDavBackupFolder(final String value) {
+        setString(R.string.pref_key__webdav_backup_folder, value != null ? value.trim() : "");
+    }
+
+    public boolean isBackupIncludeNotebook() {
+        return getBool(R.string.pref_key__backup_include_notebook, true);
+    }
+
+    public void setBackupIncludeNotebook(final boolean value) {
+        setBool(R.string.pref_key__backup_include_notebook, value);
     }
 }

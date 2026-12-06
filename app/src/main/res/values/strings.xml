@@ -526,9 +526,61 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="folder_local">Folder local</string>
 
     <!-- Notebook / todo / quicknote location -->
-    <string name="todo_and_quicknote_location">To-Do & QuickNote location</string>
+    <string name="todo_and_quicknote_location">To-Do &amp; QuickNote location</string>
     <string name="todo_and_quicknote_location_summary">Where the To-Do and QuickNote documents are stored</string>
     <string name="use_default_todo_quicknote_location">Use notebook default location</string>
     <string name="use_default_todo_quicknote_location_summary">Store both documents in the .markor directory inside the notebook directory</string>
     <string name="notebook_directory_summary">Directory of your notes. To-Do and QuickNote are kept in its .markor subdirectory</string>
+
+    <!-- WebDAV and synchronization -->
+    <string name="webdav_configuration">WebDAV configuration</string>
+    <string name="webdav_configuration_summary">Server address and credentials of the WebDAV server</string>
+    <string name="webdav_server_url">Server address</string>
+    <string name="webdav_username">User name</string>
+    <string name="webdav_password">Password</string>
+    <string name="webdav_remote_directory">Remote folder</string>
+    <string name="webdav_remote_directory_summary">Folder on the server that holds the notebook. Defaults to the name of the local notebook directory</string>
+    <string name="webdav_timeout_seconds">Timeout (seconds)</string>
+    <string name="webdav_allow_cleartext">Allow unencrypted HTTP</string>
+    <string name="webdav_allow_cleartext_summary">Warning: the password is transferred in plain text. Only use it in a trusted network</string>
+    <string name="webdav_test_connection">Test connection</string>
+    <string name="webdav_testing_connection">Testing connection...</string>
+    <string name="webdav_connection_success">Connection successful</string>
+    <string name="webdav_connection_failed">Connection failed</string>
+
+    <string name="sync_settings">Synchronization</string>
+    <string name="sync_settings_summary">Synchronize the notebook directory with a WebDAV server</string>
+    <string name="sync_enabled">Enable synchronization</string>
+    <string name="sync_auto">Automatic synchronization</string>
+    <string name="sync_interval">Synchronization interval</string>
+    <string name="sync_conflict_policy">Conflict handling</string>
+    <string name="sync_conflict_policy_keep_both">Keep both versions</string>
+    <string name="sync_conflict_policy_newest_wins">Newest version wins</string>
+    <string name="sync_conflict_policy_manual">Ask every time</string>
+    <string name="sync_conflict_policy_keep_both_summary">The local version stays the main file, the other version is stored as a conflict copy</string>
+    <string name="sync_propagate_deletions">Propagate deletions</string>
+    <string name="sync_propagate_deletions_summary">A file deleted on one side is deleted on the other side too. Deleted remote files are moved to a remote trash folder first</string>
+    <string name="sync_include_hidden_files">Include hidden files</string>
+    <string name="sync_max_file_size_mb">Maximum file size (MB)</string>
+    <string name="sync_snapshot">Create snapshot before synchronization</string>
+    <string name="sync_snapshot_summary">Files that are deleted or overwritten are copied to .markor/snapshots first</string>
+    <string name="sync_now">Synchronize now</string>
+    <string name="sync_running">Synchronizing...</string>
+    <string name="sync_result_title">Synchronization result</string>
+    <string name="sync_log">Synchronization log</string>
+    <string name="sync_log_empty">No synchronization has been run yet</string>
+
+    <!-- Backup -->
+    <string name="backup_target">Backup location</string>
+    <string name="backup_target_local">Local folder</string>
+    <string name="backup_target_webdav">WebDAV</string>
+    <string name="backup_include_notebook">Include notebook directory</string>
+    <string name="backup_include_notebook_summary">Pack the notes into the backup file to move them to another device</string>
+    <string name="backup_to_webdav">Backup to WebDAV</string>
+    <string name="restore_from_webdav">Restore from WebDAV</string>
+    <string name="webdav_backup_folder">Backup folder on the server</string>
+    <string name="backup_uploaded">Backup uploaded</string>
+    <string name="backup_downloaded">Backup downloaded</string>
+    <string name="not_configured">Not configured</string>
+    <string name="not_set">Not set</string>
 </resources>

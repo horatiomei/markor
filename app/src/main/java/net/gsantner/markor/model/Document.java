@@ -27,6 +27,7 @@ import net.gsantner.markor.activity.MainActivity;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.format.markdown.MarkdownTextConverter;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.sync.SyncScheduler;
 import net.gsantner.opoc.util.GsContextUtils;
 import net.gsantner.opoc.util.GsFileUtils;
 
@@ -355,6 +356,12 @@ public class Document implements Serializable {
             setContentHash(content);
             _modTime = fileModTime();
             setGlobalTouchTime();
+
+            // Trigger an automatic synchronization (debounced) if it is enabled
+            try {
+                SyncScheduler.requestSyncAfterSave(context);
+            } catch (Exception ignored) {
+            }
         } else {
             Log.i(Document.class.getName(), "File write failed, size = " + fileBytes() + "; file=" + file);
         }

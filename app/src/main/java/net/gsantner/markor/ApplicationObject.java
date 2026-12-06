@@ -11,6 +11,7 @@ import android.app.Application;
 import android.webkit.WebView;
 
 import net.gsantner.markor.model.AppSettings;
+import net.gsantner.markor.sync.SyncScheduler;
 
 public class ApplicationObject extends Application {
     // Make resources not marked as unused
@@ -43,6 +44,12 @@ public class ApplicationObject extends Application {
         // One time migration of todo/quicknote into the app directory (.markor)
         try {
             _appSettings.migrateTodoQuickNoteFiles();
+        } catch (Exception ignored) {
+        }
+
+        // Schedule the automatic synchronization
+        try {
+            SyncScheduler.schedule(this);
         } catch (Exception ignored) {
         }
 

@@ -40,6 +40,7 @@ import net.gsantner.markor.R;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.frontend.NewFileDialog;
 import net.gsantner.markor.frontend.filebrowser.MarkorFileBrowserFactory;
+import net.gsantner.markor.frontend.SyncUi;
 import net.gsantner.markor.model.Document;
 import net.gsantner.markor.util.MarkorContextUtils;
 import net.gsantner.markor.widget.TodoWidgetProvider;
@@ -271,6 +272,12 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         super.onOptionsItemSelected(item);
         if (item.getItemId() == R.id.action_settings) {
             _cu.animateToActivity(this, SettingsActivity.class, false, null);
+            return true;
+        } else if (item.getItemId() == R.id.action_sync) {
+            SyncUi.runSync(this);
+            return true;
+        } else if (item.getItemId() == R.id.action_sync_log) {
+            SyncUi.showLog(this);
             return true;
         }
         return false;

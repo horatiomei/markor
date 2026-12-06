@@ -69,3 +69,35 @@ jobs:
         name: "android-apk"
         path: |
           dist/*.apk
+
+  unit-tests:
+    name: "Unit tests"
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: "Checkout: Code"
+      uses: actions/checkout@v4
+
+    - name: "Setup: Java"
+      uses: actions/setup-java@v4
+      with:
+        java-version: 21
+        distribution: "temurin"
+
+    - name: "Setup: Gradle"
+      uses: gradle/actions/setup-gradle@v4
+
+    - name: "Test: Unit tests"
+      run: |
+        chmod +x gradlew
+        ./gradlew --no-daemon --stacktrace testFlavorDefaultDebugUnitTest
+
+    - name: "Artifacts: Test reports"
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-test-results
+        path: |
+          app/build/reports/tests/testFlavorDefaultDebugUnitTest/
+          app/build/test-results/testFlavorDefaultDebugUnitTest/
+        retention-days: 7

@@ -33,6 +33,9 @@ import net.gsantner.markor.frontend.filebrowser.MarkorFileBrowserFactory;
 import net.gsantner.markor.model.AppSettings;
 import net.gsantner.markor.util.BackupUtils;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.frontend.SyncUi;
+import net.gsantner.markor.sync.SyncOptions;
+import net.gsantner.markor.sync.SyncScheduler;
 import net.gsantner.markor.widget.TodoWidgetProvider;
 import net.gsantner.opoc.frontend.base.GsActivityBase;
 import net.gsantner.opoc.frontend.base.GsPreferenceFragmentBase;
@@ -176,6 +179,13 @@ public class SettingsActivity extends MarkorBaseActivity {
 
             updateSummary(R.string.pref_key__snippet_directory_path, _appSettings.getSnippetsDirectory().getAbsolutePath());
 
+            updateSummary(R.string.pref_key__webdav_url, _appSettings.isWebDavConfigured()
+                    ? _appSettings.getWebDavUrl() : getString(R.string.not_configured));
+            updateSummary(R.string.pref_key__webdav_username, _appSettings.getWebDavUsername());
+            updateSummary(R.string.pref_key__webdav_password, _appSettings.getWebDavPassword().isEmpty()
+                    ? getString(R.string.not_set) : getString(R.string.hidden_password));
+            updateSummary(R.string.pref_key__webdav_remote_directory, _appSettings.getWebDavRemoteDirectory());
+
             final String fileDescFormat = _appSettings.getString(R.string.pref_key__file_description_format, "");
             if (fileDescFormat.equals("")) {
                 updateSummary(R.string.pref_key__file_description_format, getString(R.string.default_));
@@ -248,6 +258,60 @@ public class SettingsActivity extends MarkorBaseActivity {
                 } catch (IllegalArgumentException e) {
                     Toast.makeText(context, e.getLocalizedMessage() + "\n\n" + getString(R.string.loading_default_value), Toast.LENGTH_SHORT).show();
                 }
+            } else if (eq(key, R.string.pref_key__webdav_url)) {
+                _appSettings.setWebDavUrl(prefs.getString(key, ""));
+            } else if (eq(key, R.string.pref_key__webdav_username)) {
+                _appSettings.setWebDavUsername(prefs.getString(key, ""));
+            } else if (eq(key, R.string.pref_key__webdav_password)) {
+                // Store the password encrypted, do not keep a plain text copy in the preferences
+                _appSettings.setWebDavPassword(prefs.getString(key, ""));
+                prefs.edit().remove(key).commit();
+                doUpdatePreferences();
+            } else if (eq(key, R.string.pref_key__webdav_remote_directory)) {
+                _appSettings.setWebDavRemoteDirectory(prefs.getString(key, ""));
+            } else if (eq(key, R.string.pref_key__webdav_timeout_seconds)) {
+                try {
+                    _appSettings.setWebDavTimeoutSeconds(Integer.parseInt(prefs.getString(key, "20")));
+                } catch (NumberFormatException ignored) {
+                }
+            } else if (eq(key, R.string.pref_key__webdav_allow_cleartext)) {
+                _appSettings.setWebDavAllowCleartext(prefs.getBoolean(key, false));
+            } else if (eq(key, R.string.pref_key__sync_enabled)) {
+                _appSettings.setSyncEnabled(prefs.getBoolean(key, false));
+                SyncScheduler.schedule(context);
+            } else if (eq(key, R.string.pref_key__sync_auto)) {
+                _appSettings.setSyncAutoEnabled(prefs.getBoolean(key, true));
+                SyncScheduler.schedule(context);
+            } else if (eq(key, R.string.pref_key__sync_interval_minutes)) {
+                try {
+                    _appSettings.setSyncIntervalMinutes(Integer.parseInt(prefs.getString(key, "60")));
+                } catch (NumberFormatException ignored) {
+                }
+                SyncScheduler.schedule(context);
+            } else if (eq(key, R.string.pref_key__sync_conflict_policy)) {
+                final String value = prefs.getString(key, "keep_both");
+                if ("newest_wins".equals(value)) {
+                    _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.NEWEST_WINS);
+                } else if ("manual".equals(value)) {
+                    _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.MANUAL);
+                } else {
+                    _appSettings.setSyncConflictPolicy(SyncOptions.ConflictPolicy.KEEP_BOTH);
+                }
+            } else if (eq(key, R.string.pref_key__sync_propagate_deletions)) {
+                _appSettings.setSyncPropagateDeletions(prefs.getBoolean(key, true));
+            } else if (eq(key, R.string.pref_key__sync_include_hidden_files)) {
+                _appSettings.setSyncIncludeHiddenFiles(prefs.getBoolean(key, false));
+            } else if (eq(key, R.string.pref_key__sync_max_file_size_mb)) {
+                try {
+                    _appSettings.setSyncMaxFileSizeMb(Integer.parseInt(prefs.getString(key, "20")));
+                } catch (NumberFormatException ignored) {
+                }
+            } else if (eq(key, R.string.pref_key__sync_snapshot)) {
+                _appSettings.setSyncSnapshotEnabled(prefs.getBoolean(key, true));
+            } else if (eq(key, R.string.pref_key__backup_target)) {
+                _appSettings.setBackupTarget(prefs.getString(key, "local"));
+            } else if (eq(key, R.string.pref_key__backup_include_notebook)) {
+                _appSettings.setBackupIncludeNotebook(prefs.getBoolean(key, true));
             } else if (eq(key, R.string.pref_key__use_default_todo_quicknote)) {
                 if (prefs.getBoolean(key, true)) {
                     // Move documents into the app directory (.markor) inside the notebook directory
@@ -403,6 +467,14 @@ public class SettingsActivity extends MarkorBaseActivity {
                 }
                 case R.string.pref_key__restore_settings: {
                     BackupUtils.showBackupSelectFromDialog(getContext(), getFragmentManager());
+                    break;
+                }
+                case R.string.pref_key__webdav_test_connection: {
+                    SyncUi.testWebDavConnection(getActivity());
+                    break;
+                }
+                case R.string.pref_key__sync_now: {
+                    SyncUi.runSync(getActivity());
                     break;
                 }
             }
