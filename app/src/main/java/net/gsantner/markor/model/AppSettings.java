@@ -1322,8 +1322,13 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
      */
     public String getWebDavPassword() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            final char[] key = new PasswordStore(getContext()).loadKey(R.string.pref_key__webdav_password);
-            return key != null && key.length > 0 ? new String(key) : "";
+            try {
+                final char[] key = new PasswordStore(getContext()).loadKey(R.string.pref_key__webdav_password);
+                if (key != null && key.length > 0) {
+                    return new String(key);
+                }
+            } catch (Exception ignored) {
+            }
         }
         return getString(R.string.pref_key__webdav_password, "");
     }
@@ -1331,10 +1336,14 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     public void setWebDavPassword(final String value) {
         final String password = value != null ? value : "";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password);
-        } else {
-            setString(R.string.pref_key__webdav_password, password);
+            try {
+                if (new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password)) {
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
         }
+        setString(R.string.pref_key__webdav_password, password);
     }
 
     /**
