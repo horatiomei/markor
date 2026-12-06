@@ -191,8 +191,11 @@ public class SyncEngineTest {
                 stateMap(state("a.md", "h1", 10), state("b.md", "h2", 10)),
                 new SyncOptions());
 
+        // a.md: unchanged on both sides
         assertThat(plan.count(SyncAction.Type.SKIP)).isEqualTo(1);
-        assertThat(plan.count(SyncAction.Type.DELETE_REMOTE)).isEqualTo(1);
+        // b.md: exists locally and was synced before, but is gone on the remote -> delete locally
+        assertThat(plan.count(SyncAction.Type.DELETE_LOCAL)).isEqualTo(1);
+        // c.md: new file on the remote -> download
         assertThat(plan.count(SyncAction.Type.DOWNLOAD)).isEqualTo(1);
     }
 }
