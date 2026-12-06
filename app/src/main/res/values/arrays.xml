@@ -151,4 +151,44 @@
         <item translatable="false">5</item>
         <item translatable="false">6</item>
     </string-array>
+
+    <string-array name="pref_arrdisp__sync_intervals" translatable="false">
+        <item translatable="false">15 minutes</item>
+        <item translatable="false">30 minutes</item>
+        <item translatable="false">1 hour</item>
+        <item translatable="false">3 hours</item>
+        <item translatable="false">6 hours</item>
+        <item translatable="false">24 hours</item>
+    </string-array>
+
+    <string-array name="pref_arrkeys__sync_intervals" translatable="false">
+        <item translatable="false">15</item>
+        <item translatable="false">30</item>
+        <item translatable="false">60</item>
+        <item translatable="false">180</item>
+        <item translatable="false">360</item>
+        <item translatable="false">1440</item>
+    </string-array>
+
+    <string-array name="pref_arrdisp__sync_conflict_policies" translatable="false">
+        <item translatable="false">@string/sync_conflict_policy_keep_both</item>
+        <item translatable="false">@string/sync_conflict_policy_newest_wins</item>
+        <item translatable="false">@string/sync_conflict_policy_manual</item>
+    </string-array>
+
+    <string-array name="pref_arrkeys__sync_conflict_policies" translatable="false">
+        <item translatable="false">keep_both</item>
+        <item translatable="false">newest_wins</item>
+        <item translatable="false">manual</item>
+    </string-array>
+
+    <string-array name="pref_arrdisp__backup_targets" translatable="false">
+        <item translatable="false">@string/backup_target_local</item>
+        <item translatable="false">@string/backup_target_webdav</item>
+    </string-array>
+
+    <string-array name="pref_arrkeys__backup_targets" translatable="false">
+        <item translatable="false">local</item>
+        <item translatable="false">webdav</item>
+    </string-array>
 </resources>

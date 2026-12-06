@@ -23,17 +23,8 @@
             <Preference
                 android:icon="@drawable/ic_save_black_24dp"
                 android:key="@string/pref_key__notebook_directory"
+                android:summary="@string/notebook_directory_summary"
                 android:title="@string/notebook" />
-            <Preference
-                android:icon="@drawable/ic_lightning_black_24dp"
-                android:key="@string/pref_key__quicknote_filepath"
-                android:summary="@string/document_to_be_loaded_and_saved_as_witharg"
-                android:title="@string/quicknote" />
-            <Preference
-                android:icon="@drawable/ic_assignment_turned_in_black_24dp"
-                android:key="@string/pref_key__todo_filepath"
-                android:summary="@string/document_to_be_loaded_and_saved_as_witharg"
-                android:title="@string/todo" />
         </PreferenceCategory>
 
         <PreferenceCategory android:title="@string/miscellaneous">
@@ -222,7 +213,48 @@
                 android:title="@string/file_description_format" />
         </PreferenceCategory>
 
+        <PreferenceScreen
+            android:icon="@drawable/ic_assignment_turned_in_black_24dp"
+            android:summary="@string/todo_and_quicknote_location_summary"
+            android:title="@string/todo_and_quicknote_location">
+
+            <PreferenceCategory android:title="@string/save_location">
+                <CheckBoxPreference
+                    android:defaultValue="true"
+                    android:icon="@drawable/ic_folder_gray_24dp"
+                    android:key="@string/pref_key__use_default_todo_quicknote"
+                    android:summary="@string/use_default_todo_quicknote_location_summary"
+                    android:title="@string/use_default_todo_quicknote_location" />
+
+                <Preference
+                    android:icon="@drawable/ic_lightning_black_24dp"
+                    android:key="@string/pref_key__quicknote_filepath"
+                    android:summary="@string/document_to_be_loaded_and_saved_as_witharg"
+                    android:title="@string/quicknote" />
+
+                <Preference
+                    android:icon="@drawable/ic_assignment_turned_in_black_24dp"
+                    android:key="@string/pref_key__todo_filepath"
+                    android:summary="@string/document_to_be_loaded_and_saved_as_witharg"
+                    android:title="@string/todo" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+
         <PreferenceCategory android:title="@string/backup">
+            <ListPreference
+                android:defaultValue="local"
+                android:entries="@array/pref_arrdisp__backup_targets"
+                android:entryValues="@array/pref_arrkeys__backup_targets"
+                android:icon="@drawable/ic_save_black_24dp"
+                android:key="@string/pref_key__backup_target"
+                android:summary="%1$s"
+                android:title="@string/backup_target" />
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:icon="@drawable/ic_folder_gray_24dp"
+                android:key="@string/pref_key__backup_include_notebook"
+                android:summary="@string/backup_include_notebook_summary"
+                android:title="@string/backup_include_notebook" />
             <Preference
                 android:icon="@drawable/ic_save_black_24dp"
                 android:key="@string/pref_key__backup_settings"
@@ -234,6 +266,129 @@
                 android:summary="@string/import_settings_from_backup_json_file_on_success_the_app_is_restarted"
                 android:title="@string/restore_settings" />
         </PreferenceCategory>
+
+        <!-- WebDAV configuration screen -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_save_black_24dp"
+            android:summary="@string/webdav_configuration_summary"
+            android:title="@string/webdav_configuration">
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/webdav_server_url"
+                android:icon="@drawable/ic_open_in_browser_black_24dp"
+                android:key="@string/pref_key__webdav_url"
+                android:title="@string/webdav_server_url" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/webdav_username"
+                android:icon="@drawable/ic_settings_black_24dp"
+                android:key="@string/pref_key__webdav_username"
+                android:title="@string/webdav_username" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/webdav_password"
+                android:icon="@drawable/ic_lock_outline_black_24dp"
+                android:key="@string/pref_key__webdav_password"
+                android:title="@string/webdav_password" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/webdav_remote_directory_summary"
+                android:icon="@drawable/ic_folder_gray_24dp"
+                android:key="@string/pref_key__webdav_remote_directory"
+                android:title="@string/webdav_remote_directory" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue="20"
+                android:dialogMessage="@string/webdav_timeout_seconds"
+                android:icon="@drawable/ic_open_in_browser_black_24dp"
+                android:key="@string/pref_key__webdav_timeout_seconds"
+                android:title="@string/webdav_timeout_seconds" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:icon="@drawable/ic_lock_outline_black_24dp"
+                android:key="@string/pref_key__webdav_allow_cleartext"
+                android:summary="@string/webdav_allow_cleartext_summary"
+                android:title="@string/webdav_allow_cleartext" />
+
+            <Preference
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__webdav_test_connection"
+                android:title="@string/webdav_test_connection" />
+        </PreferenceScreen>
+
+        <!-- Synchronization screen -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_sync_black_24dp"
+            android:summary="@string/sync_settings_summary"
+            android:title="@string/sync_settings">
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_enabled"
+                android:title="@string/sync_enabled" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_auto"
+                android:title="@string/sync_auto" />
+
+            <ListPreference
+                android:defaultValue="60"
+                android:entries="@array/pref_arrdisp__sync_intervals"
+                android:entryValues="@array/pref_arrkeys__sync_intervals"
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_interval_minutes"
+                android:summary="%1$s"
+                android:title="@string/sync_interval" />
+
+            <ListPreference
+                android:defaultValue="keep_both"
+                android:entries="@array/pref_arrdisp__sync_conflict_policies"
+                android:entryValues="@array/pref_arrkeys__sync_conflict_policies"
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_conflict_policy"
+                android:summary="%1$s"
+                android:title="@string/sync_conflict_policy" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_propagate_deletions"
+                android:summary="@string/sync_propagate_deletions_summary"
+                android:title="@string/sync_propagate_deletions" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:icon="@drawable/ic_folder_gray_24dp"
+                android:key="@string/pref_key__sync_include_hidden_files"
+                android:title="@string/sync_include_hidden_files" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue="20"
+                android:dialogMessage="@string/sync_max_file_size_mb"
+                android:icon="@drawable/ic_file_gray_24dp"
+                android:key="@string/pref_key__sync_max_file_size_mb"
+                android:title="@string/sync_max_file_size_mb" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:icon="@drawable/ic_folder_gray_24dp"
+                android:key="@string/pref_key__sync_snapshot"
+                android:summary="@string/sync_snapshot_summary"
+                android:title="@string/sync_snapshot" />
+
+            <Preference
+                android:icon="@drawable/ic_sync_black_24dp"
+                android:key="@string/pref_key__sync_now"
+                android:title="@string/sync_now" />
+        </PreferenceScreen>
 
     </PreferenceScreen>
 

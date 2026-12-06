@@ -495,4 +495,63 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="capitalize_sentences">大写句首字母 (a note→A note)</string>
     <string name="use_tab_to_indent">使用 Tab 键缩进行</string>
     <string name="folder_local">本地文件夹</string>
+
+    <!-- 笔记本 / 待办 / 速记 位置 -->
+    <string name="todo_and_quicknote_location">待办与速记位置</string>
+    <string name="todo_and_quicknote_location_summary">待办与速记文档的存放位置</string>
+    <string name="use_default_todo_quicknote_location">使用笔记本默认位置</string>
+    <string name="use_default_todo_quicknote_location_summary">两个文档都存放在笔记本目录下的 .markor 目录中</string>
+    <string name="notebook_directory_summary">笔记的存放目录。待办与速记保存在其 .markor 子目录中</string>
+
+    <!-- WebDAV 与同步 -->
+    <string name="webdav_configuration">WebDAV 配置</string>
+    <string name="webdav_configuration_summary">WebDAV 服务器地址与登录凭证</string>
+    <string name="webdav_server_url">服务器地址</string>
+    <string name="webdav_username">用户名</string>
+    <string name="webdav_password">密码</string>
+    <string name="webdav_remote_directory">远端目录</string>
+    <string name="webdav_remote_directory_summary">服务器上存放笔记本的文件夹，默认与本地笔记本目录同名</string>
+    <string name="webdav_timeout_seconds">超时时间（秒）</string>
+    <string name="webdav_allow_cleartext">允许不加密的 HTTP</string>
+    <string name="webdav_allow_cleartext_summary">警告：密码将以明文传输，请仅在可信网络中使用</string>
+    <string name="webdav_test_connection">测试连接</string>
+    <string name="webdav_testing_connection">正在测试连接…</string>
+    <string name="webdav_connection_success">连接成功</string>
+    <string name="webdav_connection_failed">连接失败</string>
+
+    <string name="sync_settings">同步</string>
+    <string name="sync_settings_summary">通过 WebDAV 同步笔记本目录</string>
+    <string name="sync_enabled">启用同步</string>
+    <string name="sync_auto">自动同步</string>
+    <string name="sync_interval">同步间隔</string>
+    <string name="sync_conflict_policy">冲突处理方式</string>
+    <string name="sync_conflict_policy_keep_both">保留双方</string>
+    <string name="sync_conflict_policy_newest_wins">最新版本优先</string>
+    <string name="sync_conflict_policy_manual">每次询问</string>
+    <string name="sync_conflict_policy_keep_both_summary">本地版本作为主文件，另一个版本保存为冲突副本</string>
+    <string name="sync_propagate_deletions">同步删除操作</string>
+    <string name="sync_propagate_deletions_summary">一端删除的文件会在另一端删除（远端删除的文件会先移入远端回收站）</string>
+    <string name="sync_include_hidden_files">同步隐藏文件</string>
+    <string name="sync_max_file_size_mb">最大文件大小（MB）</string>
+    <string name="sync_snapshot">同步前创建快照</string>
+    <string name="sync_snapshot_summary">将被删除或覆盖的文件先复制到 .markor/snapshots</string>
+    <string name="sync_now">立即同步</string>
+    <string name="sync_running">正在同步…</string>
+    <string name="sync_result_title">同步结果</string>
+    <string name="sync_log">同步日志</string>
+    <string name="sync_log_empty">还没有同步记录</string>
+
+    <!-- 备份 -->
+    <string name="backup_target">备份位置</string>
+    <string name="backup_target_local">本地文件夹</string>
+    <string name="backup_target_webdav">WebDAV</string>
+    <string name="backup_include_notebook">包含笔记本目录</string>
+    <string name="backup_include_notebook_summary">把笔记打包进备份文件，便于迁移到其它设备</string>
+    <string name="backup_to_webdav">备份到 WebDAV</string>
+    <string name="restore_from_webdav">从 WebDAV 还原</string>
+    <string name="webdav_backup_folder">服务器上的备份目录</string>
+    <string name="backup_uploaded">备份已上传</string>
+    <string name="backup_downloaded">备份已下载</string>
+    <string name="not_configured">未配置</string>
+    <string name="not_set">未设置</string>
 </resources>

@@ -1,0 +1,392 @@
+/*#######################################################
+ *
+ *   Markor sync - part of a fork of https://github.com/gsantner/markor
+ *   License of this file: Apache 2.0
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+#########################################################*/
+package net.gsantner.markor.sync;
+
+import android.content.Context;
+import android.util.Log;
+
+import net.gsantner.markor.model.AppSettings;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Runs a synchronization of the notebook directory with a WebDAV server.
+ * <p>
+ * The synchronization itself is implemented in {@link SyncEngine} (pure logic),
+ * this class only collects the local and remote state, executes the resulting
+ * actions and keeps the state and log files up to date.
+ */
+public class SyncManager {
+    public static final String TAG = "SyncManager";
+
+    /**
+     * Result of a synchronization run
+     */
+    public static class Result {
+        public boolean success = false;
+        public String message = "";
+        public int uploaded = 0;
+        public int downloaded = 0;
+        public int deletedLocal = 0;
+        public int deletedRemote = 0;
+        public int conflicts = 0;
+        public int skipped = 0;
+        public final List<String> conflictPaths = new ArrayList<>();
+        public final List<String> errors = new ArrayList<>();
+
+        public String summary() {
+            if (!success) {
+                return message;
+            }
+            return "↑" + uploaded + " ↓" + downloaded + " ✕" + (deletedLocal + deletedRemote)
+                    + " ⚠" + conflicts + " (" + message + ")";
+        }
+    }
+
+    /**
+     * Run a full synchronization
+     */
+    public static Result sync(final Context context) {
+        final Result result = new Result();
+        final AppSettings settings = AppSettings.get(context);
+
+        if (!settings.isWebDavConfigured()) {
+            result.message = "WebDAV is not configured";
+            return result;
+        }
+        if (!settings.isSyncEnabled()) {
+            result.message = "Synchronization is disabled";
+            return result;
+        }
+
+        final File notebook = settings.getNotebookDirectory();
+        final File appDir = settings.getAppDirectory();
+        final SyncLog log = new SyncLog(appDir);
+        final SyncStateStore store = new SyncStateStore(appDir);
+        final SyncStateStore.State state = store.load();
+        if (state.deviceId == null || state.deviceId.isEmpty()) {
+            state.deviceId = settings.getSyncDeviceId();
+        }
+
+        final SyncOptions options = new SyncOptions(settings.getSyncConflictPolicy(), settings.isSyncPropagateDeletions());
+        options.includeHiddenFiles = settings.isSyncIncludeHiddenFiles();
+        options.maxFileSize = settings.getSyncMaxFileSizeMb() > 0
+                ? settings.getSyncMaxFileSizeMb() * 1024L * 1024L : -1;
+        options.createSnapshot = settings.isSyncSnapshotEnabled();
+
+        final WebDavClient client = new WebDavClient(
+                buildBaseUrl(settings),
+                settings.getWebDavUsername(),
+                settings.getWebDavPassword(),
+                settings.getWebDavTimeoutSeconds() * 1000);
+        final WebDavStorage remote = new WebDavStorage(client);
+
+        try {
+            final Map<String, SyncEntry> localEntries = scanLocal(notebook, options);
+            final Map<String, SyncEntry> remoteEntries = scanRemote(remote);
+
+            final SyncPlan plan = new SyncEngine().buildPlan(localEntries, remoteEntries, state.files, options);
+            final String snapshotDir = options.createSnapshot ? ".markor/snapshots/" + ConflictResolver.timestamp(System.currentTimeMillis()) : null;
+
+            for (final SyncAction action : plan.actions) {
+                try {
+                    execute(action, notebook, remote, state, options, snapshotDir, result, log, settings);
+                } catch (Exception e) {
+                    final String error = e.getMessage() != null ? e.getMessage() : e.toString();
+                    Log.w(TAG, "Sync action failed: " + action, e);
+                    result.errors.add(action.path + ": " + error);
+                    log.append("error", action.path, error);
+                }
+            }
+
+            // Drop state of files that do not exist anymore
+            state.files.keySet().retainAll(union(localEntries.keySet(), remoteEntries.keySet()));
+            state.lastSyncMillis = System.currentTimeMillis();
+            store.save(state);
+
+            result.success = result.errors.isEmpty();
+            result.message = result.success ? "done" : (result.errors.size() + " error(s)");
+            log.append("sync", "", result.summary());
+        } catch (Exception e) {
+            final String error = e.getMessage() != null ? e.getMessage() : e.toString();
+            Log.w(TAG, "Synchronization failed", e);
+            result.success = false;
+            result.message = error;
+            result.errors.add(error);
+            log.append("error", "", error);
+        }
+        return result;
+    }
+
+    /**
+     * Build the full url of the notebook folder on the remote storage
+     */
+    public static String buildBaseUrl(final AppSettings settings) {
+        final String url = settings.getWebDavUrl().trim();
+        final String dir = settings.getWebDavRemoteDirectory().trim();
+        if (dir.isEmpty()) {
+            return url;
+        }
+        if (url.endsWith("/" + dir)) {
+            return url;
+        }
+        return url.endsWith("/") ? url + dir : url + "/" + dir;
+    }
+
+    private static void execute(final SyncAction action, final File notebook, final WebDavStorage remote,
+                                final SyncStateStore.State state, final SyncOptions options,
+                                final String snapshotDir, final Result result, final SyncLog log,
+                                final AppSettings settings) throws IOException {
+        switch (action.type) {
+            case UPLOAD: {
+                final File file = new File(notebook, action.path);
+                if (!file.exists()) {
+                    return;
+                }
+                final byte[] data = SyncUtil.readFile(file);
+                remote.write(action.path, data, action.remote != null ? action.remote.etag : null);
+                final SyncStateEntry entry = stateOf(state, action.path);
+                entry.localSize = data.length;
+                entry.localLastModified = file.lastModified();
+                entry.localHash = SyncUtil.sha256(data);
+                entry.remoteSize = data.length;
+                entry.remoteLastModified = System.currentTimeMillis();
+                entry.remoteHash = entry.localHash;
+                entry.remoteEtag = null;
+                entry.lastSyncMillis = System.currentTimeMillis();
+                result.uploaded++;
+                log.append("upload", action.path, "");
+                break;
+            }
+            case DOWNLOAD: {
+                final byte[] data = remote.read(action.path);
+                if (data == null) {
+                    return;
+                }
+                final File file = new File(notebook, action.path);
+                final File parent = file.getParentFile();
+                if (parent != null) {
+                    parent.mkdirs();
+                }
+                SyncUtil.writeFile(file, data);
+                final SyncStateEntry entry = stateOf(state, action.path);
+                entry.localSize = data.length;
+                entry.localLastModified = file.lastModified();
+                entry.localHash = SyncUtil.sha256(data);
+                entry.remoteSize = data.length;
+                entry.remoteLastModified = action.remote != null ? action.remote.lastModified : System.currentTimeMillis();
+                entry.remoteHash = entry.localHash;
+                entry.remoteEtag = action.remote != null ? action.remote.etag : null;
+                entry.lastSyncMillis = System.currentTimeMillis();
+                result.downloaded++;
+                log.append("download", action.path, "");
+                break;
+            }
+            case DELETE_LOCAL: {
+                final File file = new File(notebook, action.path);
+                if (file.exists()) {
+                    if (snapshotDir != null) {
+                        snapshot(notebook, file, snapshotDir);
+                    }
+                    file.delete();
+                }
+                state.files.remove(action.path);
+                result.deletedLocal++;
+                log.append("delete-local", action.path, "deleted on remote");
+                break;
+            }
+            case DELETE_REMOTE: {
+                if (!remote.moveToTrash(action.path)) {
+                    remote.delete(action.path);
+                }
+                state.files.remove(action.path);
+                result.deletedRemote++;
+                log.append("delete-remote", action.path, "deleted locally");
+                break;
+            }
+            case CONFLICT: {
+                resolveConflict(action, notebook, remote, state, options, result, log, settings);
+                break;
+            }
+            case SKIP:
+            default: {
+                result.skipped++;
+                if (action.local != null && action.remote != null) {
+                    final SyncStateEntry entry = stateOf(state, action.path);
+                    entry.localSize = action.local.size;
+                    entry.localLastModified = action.local.lastModified;
+                    entry.localHash = action.local.hash;
+                    entry.remoteSize = action.remote.size;
+                    entry.remoteLastModified = action.remote.lastModified;
+                    if (action.remote.hasHash()) {
+                        entry.remoteHash = action.remote.hash;
+                    }
+                    entry.remoteEtag = action.remote.etag;
+                    entry.lastSyncMillis = System.currentTimeMillis();
+                }
+                break;
+            }
+        }
+    }
+
+    private static void resolveConflict(final SyncAction action, final File notebook, final WebDavStorage remote,
+                                        final SyncStateStore.State state, final SyncOptions options,
+                                        final Result result, final SyncLog log, final AppSettings settings) throws IOException {
+        final File localFile = new File(notebook, action.path);
+        final byte[] remoteData = remote.read(action.path);
+        if (remoteData == null || !localFile.exists()) {
+            return;
+        }
+        final byte[] localData = SyncUtil.readFile(localFile);
+
+        final ConflictResolver resolver = new ConflictResolver();
+        final long now = System.currentTimeMillis();
+        final ConflictResolver.Resolution resolution = resolver.resolve(
+                action.path,
+                new ConflictResolver.Version(ConflictResolver.SOURCE_LOCAL, localData,
+                        action.local != null ? action.local.lastModified : localFile.lastModified()),
+                new ConflictResolver.Version(ConflictResolver.SOURCE_REMOTE, remoteData,
+                        action.remote != null ? action.remote.lastModified : now),
+                now, settings.getSyncDeviceId(), options.conflictPolicy);
+
+        result.conflicts++;
+        result.conflictPaths.add(action.path);
+
+        if (resolution.needsUserDecision) {
+            // Keep both versions in the archive, the user decides which one to use
+            for (final ConflictResolver.Archive archive : resolution.archives) {
+                SyncUtil.writeFile(new File(notebook, archive.relativePath), archive.content);
+            }
+            log.append("conflict", action.path, "needs manual decision");
+            return;
+        }
+
+        // Archive all versions that are not the main file
+        for (final ConflictResolver.Archive archive : resolution.archives) {
+            SyncUtil.writeFile(new File(notebook, archive.relativePath), archive.content);
+        }
+        // Conflict copies next to the main file, on both sides
+        for (final ConflictResolver.ConflictCopy copy : resolution.conflictCopies) {
+            SyncUtil.writeFile(new File(notebook, copy.localPath), copy.content);
+            remote.write(copy.remotePath, copy.content, null);
+        }
+        // The winning version becomes the main file on both sides
+        if (resolution.winnerContent != null) {
+            SyncUtil.writeFile(localFile, resolution.winnerContent);
+            remote.write(action.path, resolution.winnerContent, action.remote != null ? action.remote.etag : null);
+
+            final SyncStateEntry entry = stateOf(state, action.path);
+            final String hash = SyncUtil.sha256(resolution.winnerContent);
+            entry.localSize = resolution.winnerContent.length;
+            entry.localLastModified = localFile.lastModified();
+            entry.localHash = hash;
+            entry.remoteSize = resolution.winnerContent.length;
+            entry.remoteLastModified = now;
+            entry.remoteHash = hash;
+            entry.remoteEtag = null;
+            entry.lastSyncMillis = now;
+        }
+        log.append("conflict", action.path, "resolved, kept both versions");
+    }
+
+    /**
+     * Copy a file into the snapshot folder before it gets deleted
+     */
+    private static void snapshot(final File notebook, final File file, final String snapshotDir) {
+        try {
+            final File target = new File(notebook, snapshotDir + "/" + SyncUtil.relativePath(notebook, file));
+            final File parent = target.getParentFile();
+            if (parent != null) {
+                parent.mkdirs();
+            }
+            SyncUtil.writeFile(target, SyncUtil.readFile(file));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static SyncStateEntry stateOf(final SyncStateStore.State state, final String path) {
+        SyncStateEntry entry = state.files.get(path);
+        if (entry == null) {
+            entry = new SyncStateEntry(path);
+            state.files.put(path, entry);
+        }
+        return entry;
+    }
+
+    /**
+     * Collect all files of the notebook directory
+     */
+    public static Map<String, SyncEntry> scanLocal(final File notebook, final SyncOptions options) {
+        final Map<String, SyncEntry> entries = new LinkedHashMap<>();
+        scanLocal(notebook, notebook, entries, options);
+        return entries;
+    }
+
+    private static void scanLocal(final File root, final File dir, final Map<String, SyncEntry> entries,
+                                  final SyncOptions options) {
+        final File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        Arrays.sort(children, Comparator.comparing(File::getName));
+        for (final File child : children) {
+            final String relative = SyncUtil.relativePath(root, child);
+            if (SyncUtil.isExcluded(relative)) {
+                continue;
+            }
+            final boolean inAppDirectory = relative.startsWith(AppSettings.APP_DIR_NAME + "/");
+            if (!inAppDirectory && !options.includeHiddenFiles && SyncUtil.isHidden(child.getName())) {
+                continue;
+            }
+            if (child.isDirectory()) {
+                scanLocal(root, child, entries, options);
+            } else if (child.isFile()) {
+                if (options.maxFileSize > 0 && child.length() > options.maxFileSize) {
+                    continue;
+                }
+                entries.put(relative, new SyncEntry(relative, child.length(), child.lastModified(),
+                        SyncUtil.sha256(child), null));
+            }
+        }
+    }
+
+    /**
+     * Collect all files of the remote storage. Files without entity tag are downloaded
+     * to calculate their content hash, otherwise changes could not be detected.
+     */
+    public static Map<String, SyncEntry> scanRemote(final WebDavStorage remote) throws IOException {
+        final Map<String, SyncEntry> entries = new LinkedHashMap<>();
+        for (final SyncEntry entry : remote.list()) {
+            if (entry.etag != null && !entry.etag.isEmpty()) {
+                entries.put(entry.path, entry);
+            } else {
+                final byte[] data = remote.read(entry.path);
+                entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
+                        data != null ? SyncUtil.sha256(data) : null, entry.etag));
+            }
+        }
+        return entries;
+    }
+
+    private static List<String> union(final java.util.Collection<String> a, final java.util.Collection<String> b) {
+        final List<String> result = new ArrayList<>(a);
+        for (final String item : b) {
+            if (!result.contains(item)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+}

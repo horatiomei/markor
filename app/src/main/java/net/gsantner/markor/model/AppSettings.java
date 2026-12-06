@@ -13,6 +13,7 @@ import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Environment;
+import android.text.TextUtils;
 import android.util.Pair;
 
 import androidx.annotation.ColorInt;
@@ -29,6 +30,7 @@ import net.gsantner.markor.R;
 import net.gsantner.markor.activity.MarkorBaseActivity;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.sync.SyncOptions;
 import net.gsantner.markor.util.ShortcutUtils;
 import net.gsantner.opoc.format.GsTextUtils;
 import net.gsantner.opoc.frontend.filebrowser.GsFileBrowserListAdapter;
@@ -54,6 +56,11 @@ import other.de.stanetz.jpencconverter.PasswordStore;
 
 @SuppressWarnings({"SameParameterValue", "WeakerAccess", "FieldCanBeLocal"})
 public class AppSettings extends GsSharedPreferencesPropertyBackend {
+    /**
+     * Name of the application data directory inside the notebook directory
+     */
+    public static final String APP_DIR_NAME = ".markor";
+
     private final SharedPreferences _prefCache;
     private final SharedPreferences _prefHistory;
     public static Boolean _isDeviceGoodHardware = null;
@@ -91,7 +98,13 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     }
 
     public void setNotebookDirectory(final File file) {
+        final File oldNotebook = getNotebookDirectory();
         setString(R.string.pref_key__notebook_directory, GsFileUtils.getPath(file));
+        if (isUsingDefaultTodoQuickNote()) {
+            // Todo and QuickNote follow the notebook directory
+            moveAppFile(oldNotebook, file, rstr(R.string.todo_default_filename));
+            moveAppFile(oldNotebook, file, rstr(R.string.quicknote_default_filename));
+        }
     }
 
     public File getNotebookDirectory() {
@@ -105,28 +118,118 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
                 rstr(R.string.app_name).toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Application data directory inside the notebook directory.
+     * Holds the todo and quicknote documents as well as all sync/backup state.
+     * It is hidden from the file browser by default (dot-prefixed).
+     */
+    public File getAppDirectory() {
+        return GsFileUtils.join(getNotebookDirectory(), APP_DIR_NAME);
+    }
+
     public File getQuickNoteFile() {
+        if (isUsingDefaultTodoQuickNote()) {
+            return getDefaultQuickNoteFile();
+        }
         return new File(getString(R.string.pref_key__quicknote_filepath, getDefaultQuickNoteFile().getAbsolutePath()));
     }
 
     public void setQuickNoteFile(final File file) {
         setString(R.string.pref_key__quicknote_filepath, GsFileUtils.getPath(file));
+        setUsingDefaultTodoQuickNote(false);
     }
 
     public File getDefaultQuickNoteFile() {
-        return new File(getDefaultNotebookFile(), rstr(R.string.quicknote_default_filename));
+        return GsFileUtils.join(getAppDirectory(), rstr(R.string.quicknote_default_filename));
     }
 
     public File getTodoFile() {
+        if (isUsingDefaultTodoQuickNote()) {
+            return getDefaultTodoFile();
+        }
         return new File(getString(R.string.pref_key__todo_filepath, getDefaultTodoFile().getAbsolutePath()));
     }
 
     public void setTodoFile(final File file) {
         setString(R.string.pref_key__todo_filepath, GsFileUtils.getPath(file));
+        setUsingDefaultTodoQuickNote(false);
     }
 
     public File getDefaultTodoFile() {
-        return new File(getDefaultNotebookFile(), rstr(R.string.todo_default_filename));
+        return GsFileUtils.join(getAppDirectory(), rstr(R.string.todo_default_filename));
+    }
+
+    /**
+     * @return true if todo and quicknote are stored in the app directory ({@link #APP_DIR_NAME})
+     * inside the notebook directory, false if custom locations are used
+     */
+    public boolean isUsingDefaultTodoQuickNote() {
+        return getBool(R.string.pref_key__use_default_todo_quicknote, true);
+    }
+
+    public void setUsingDefaultTodoQuickNote(final boolean value) {
+        setBool(R.string.pref_key__use_default_todo_quicknote, value);
+    }
+
+    /**
+     * Move the current todo/quicknote documents into the app directory and use the default location.
+     * Existing files are moved, never overwritten.
+     */
+    public void useDefaultTodoQuickNoteLocation() {
+        final File appDir = getAppDirectory();
+        if (appDir != null) {
+            appDir.mkdirs();
+        }
+        moveFileIfExists(getQuickNoteFile(), getDefaultQuickNoteFile());
+        moveFileIfExists(getTodoFile(), getDefaultTodoFile());
+        remove(R.string.pref_key__quicknote_filepath);
+        remove(R.string.pref_key__todo_filepath);
+        setUsingDefaultTodoQuickNote(true);
+    }
+
+    /**
+     * One time migration after the app update: documents that were stored directly in the
+     * notebook directory are moved into the app directory. Documents with a user chosen
+     * (custom) location are kept where they are.
+     */
+    public void migrateTodoQuickNoteFiles() {
+        if (getBool(R.string.pref_key__todo_quicknote_migrated_v1, false)) {
+            return;
+        }
+        final boolean hasCustomQuickNote = !TextUtils.isEmpty(getString(R.string.pref_key__quicknote_filepath, null));
+        final boolean hasCustomTodo = !TextUtils.isEmpty(getString(R.string.pref_key__todo_filepath, null));
+        if (hasCustomQuickNote || hasCustomTodo) {
+            // User picked a custom location - respect it
+            setUsingDefaultTodoQuickNote(false);
+        } else {
+            moveFileIfExists(new File(getNotebookDirectory(), rstr(R.string.quicknote_default_filename)), getDefaultQuickNoteFile());
+            moveFileIfExists(new File(getNotebookDirectory(), rstr(R.string.todo_default_filename)), getDefaultTodoFile());
+        }
+        setBool(R.string.pref_key__todo_quicknote_migrated_v1, true);
+    }
+
+    private static void moveAppFile(final File oldNotebook, final File newNotebook, final String name) {
+        if (oldNotebook == null || newNotebook == null || oldNotebook.equals(newNotebook)) {
+            return;
+        }
+        moveFileIfExists(GsFileUtils.join(oldNotebook, APP_DIR_NAME, name), GsFileUtils.join(newNotebook, APP_DIR_NAME, name));
+    }
+
+    /**
+     * Move a file, never overwriting an already existing target file
+     */
+    private static void moveFileIfExists(final File src, final File dst) {
+        if (src == null || dst == null || src.equals(dst) || !src.exists()) {
+            return;
+        }
+        final File parent = dst.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+        if (dst.exists()) {
+            return; // Keep both, do not destroy data
+        }
+        GsFileUtils.renameFile(src, dst);
     }
 
     public File getSnippetsDirectory() {
@@ -1187,5 +1290,218 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
 
     public boolean getFormatShareAsLink() {
         return getBool(R.string.pref_key__format_share_as_link, true);
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // WebDAV and synchronization
+    // ------------------------------------------------------------------------------------------
+
+    public boolean isWebDavConfigured() {
+        return !TextUtils.isEmpty(getWebDavUrl());
+    }
+
+    public String getWebDavUrl() {
+        return getString(R.string.pref_key__webdav_url, "");
+    }
+
+    public void setWebDavUrl(final String value) {
+        setString(R.string.pref_key__webdav_url, value != null ? value.trim() : "");
+    }
+
+    public String getWebDavUsername() {
+        return getString(R.string.pref_key__webdav_username, "");
+    }
+
+    public void setWebDavUsername(final String value) {
+        setString(R.string.pref_key__webdav_username, value != null ? value.trim() : "");
+    }
+
+    /**
+     * The WebDAV password is stored encrypted (API 23 and newer), plain in preferences otherwise.
+     * It is never part of a settings backup (keys containing "password" are excluded).
+     */
+    public String getWebDavPassword() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                final char[] key = new PasswordStore(getContext()).loadKey(R.string.pref_key__webdav_password);
+                if (key != null && key.length > 0) {
+                    return new String(key);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return getString(R.string.pref_key__webdav_password, "");
+    }
+
+    public void setWebDavPassword(final String value) {
+        final String password = value != null ? value : "";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                if (new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password)) {
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        setString(R.string.pref_key__webdav_password, password);
+    }
+
+    /**
+     * @return name of the folder on the remote storage that holds the notebook
+     */
+    public String getWebDavRemoteDirectory() {
+        final String value = getString(R.string.pref_key__webdav_remote_directory, "");
+        if (!TextUtils.isEmpty(value)) {
+            return value.trim();
+        }
+        final String name = getNotebookDirectory().getName();
+        return TextUtils.isEmpty(name) ? "markor" : name;
+    }
+
+    public void setWebDavRemoteDirectory(final String value) {
+        setString(R.string.pref_key__webdav_remote_directory, value != null ? value.trim() : "");
+    }
+
+    public int getWebDavTimeoutSeconds() {
+        return getInt(R.string.pref_key__webdav_timeout_seconds, 20);
+    }
+
+    public void setWebDavTimeoutSeconds(final int value) {
+        setInt(R.string.pref_key__webdav_timeout_seconds, value);
+    }
+
+    public boolean isWebDavAllowCleartext() {
+        return getBool(R.string.pref_key__webdav_allow_cleartext, false);
+    }
+
+    public void setWebDavAllowCleartext(final boolean value) {
+        setBool(R.string.pref_key__webdav_allow_cleartext, value);
+    }
+
+    public boolean isSyncEnabled() {
+        return getBool(R.string.pref_key__sync_enabled, false);
+    }
+
+    public void setSyncEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_enabled, value);
+    }
+
+    public boolean isSyncAutoEnabled() {
+        return getBool(R.string.pref_key__sync_auto, true);
+    }
+
+    public void setSyncAutoEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_auto, value);
+    }
+
+    public int getSyncIntervalMinutes() {
+        return getInt(R.string.pref_key__sync_interval_minutes, 60);
+    }
+
+    public void setSyncIntervalMinutes(final int value) {
+        setInt(R.string.pref_key__sync_interval_minutes, value);
+    }
+
+    public boolean isSyncPropagateDeletions() {
+        return getBool(R.string.pref_key__sync_propagate_deletions, true);
+    }
+
+    public void setSyncPropagateDeletions(final boolean value) {
+        setBool(R.string.pref_key__sync_propagate_deletions, value);
+    }
+
+    public SyncOptions.ConflictPolicy getSyncConflictPolicy() {
+        final String value = getString(R.string.pref_key__sync_conflict_policy, "keep_both");
+        switch (value) {
+            case "newest_wins":
+                return SyncOptions.ConflictPolicy.NEWEST_WINS;
+            case "manual":
+                return SyncOptions.ConflictPolicy.MANUAL;
+            default:
+                return SyncOptions.ConflictPolicy.KEEP_BOTH;
+        }
+    }
+
+    public void setSyncConflictPolicy(final SyncOptions.ConflictPolicy policy) {
+        final String value;
+        switch (policy) {
+            case NEWEST_WINS:
+                value = "newest_wins";
+                break;
+            case MANUAL:
+                value = "manual";
+                break;
+            default:
+                value = "keep_both";
+                break;
+        }
+        setString(R.string.pref_key__sync_conflict_policy, value);
+    }
+
+    public boolean isSyncIncludeHiddenFiles() {
+        return getBool(R.string.pref_key__sync_include_hidden_files, false);
+    }
+
+    public void setSyncIncludeHiddenFiles(final boolean value) {
+        setBool(R.string.pref_key__sync_include_hidden_files, value);
+    }
+
+    public int getSyncMaxFileSizeMb() {
+        return getInt(R.string.pref_key__sync_max_file_size_mb, 20);
+    }
+
+    public void setSyncMaxFileSizeMb(final int value) {
+        setInt(R.string.pref_key__sync_max_file_size_mb, value);
+    }
+
+    public boolean isSyncSnapshotEnabled() {
+        return getBool(R.string.pref_key__sync_snapshot, true);
+    }
+
+    public void setSyncSnapshotEnabled(final boolean value) {
+        setBool(R.string.pref_key__sync_snapshot, value);
+    }
+
+    /**
+     * @return a stable id of this device, used to name conflict copies
+     */
+    public String getSyncDeviceId() {
+        String id = getString(R.string.pref_key__sync_device_id, "");
+        if (TextUtils.isEmpty(id)) {
+            id = java.util.UUID.randomUUID().toString().substring(0, 8);
+            setString(R.string.pref_key__sync_device_id, id);
+        }
+        return id;
+    }
+
+    /**
+     * @return where backups are written to and restored from
+     */
+    public String getBackupTarget() {
+        return getString(R.string.pref_key__backup_target, "local");
+    }
+
+    public void setBackupTarget(final String value) {
+        setString(R.string.pref_key__backup_target, value != null ? value : "local");
+    }
+
+    /**
+     * @return folder on the remote storage that holds the backup files
+     */
+    public String getWebDavBackupFolder() {
+        final String value = getString(R.string.pref_key__webdav_backup_folder, "");
+        return TextUtils.isEmpty(value) ? "markor-backups" : value.trim();
+    }
+
+    public void setWebDavBackupFolder(final String value) {
+        setString(R.string.pref_key__webdav_backup_folder, value != null ? value.trim() : "");
+    }
+
+    public boolean isBackupIncludeNotebook() {
+        return getBool(R.string.pref_key__backup_include_notebook, true);
+    }
+
+    public void setBackupIncludeNotebook(final boolean value) {
+        setBool(R.string.pref_key__backup_include_notebook, value);
     }
 }

@@ -62,10 +62,24 @@ android {
         main.assets.srcDirs += 'thirdparty/assets'
     }
 
+    signingConfigs {
+        if (System.getenv("MARKOR_KEYSTORE")) {
+            release {
+                storeFile file(System.getenv("MARKOR_KEYSTORE"))
+                storePassword System.getenv("MARKOR_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MARKOR_KEY_ALIAS")
+                keyPassword System.getenv("MARKOR_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv("MARKOR_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     buildFeatures {

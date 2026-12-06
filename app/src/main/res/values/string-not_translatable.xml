@@ -133,6 +133,28 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="pref_key__asciidoc__action_keys" translatable="false">pref_key__asciidoc__action_keys</string>
     <string name="pref_key__todotxt__hl_delay" translatable="false">pref_key__todotxt__hl_delay</string>
     <string name="pref_key__todo_filepath" translatable="false">pref_key__todo_filepath</string>
+    <string name="pref_key__use_default_todo_quicknote" translatable="false">pref_key__use_default_todo_quicknote</string>
+    <string name="pref_key__todo_quicknote_migrated_v1" translatable="false">pref_key__todo_quicknote_migrated_v1</string>
+    <string name="pref_key__webdav_url" translatable="false">pref_key__webdav_url</string>
+    <string name="pref_key__webdav_username" translatable="false">pref_key__webdav_username</string>
+    <string name="pref_key__webdav_password" translatable="false">pref_key__webdav_password</string>
+    <string name="pref_key__webdav_remote_directory" translatable="false">pref_key__webdav_remote_directory</string>
+    <string name="pref_key__webdav_timeout_seconds" translatable="false">pref_key__webdav_timeout_seconds</string>
+    <string name="pref_key__webdav_allow_cleartext" translatable="false">pref_key__webdav_allow_cleartext</string>
+    <string name="pref_key__sync_enabled" translatable="false">pref_key__sync_enabled</string>
+    <string name="pref_key__sync_auto" translatable="false">pref_key__sync_auto</string>
+    <string name="pref_key__sync_interval_minutes" translatable="false">pref_key__sync_interval_minutes</string>
+    <string name="pref_key__sync_propagate_deletions" translatable="false">pref_key__sync_propagate_deletions</string>
+    <string name="pref_key__sync_conflict_policy" translatable="false">pref_key__sync_conflict_policy</string>
+    <string name="pref_key__sync_include_hidden_files" translatable="false">pref_key__sync_include_hidden_files</string>
+    <string name="pref_key__sync_max_file_size_mb" translatable="false">pref_key__sync_max_file_size_mb</string>
+    <string name="pref_key__sync_snapshot" translatable="false">pref_key__sync_snapshot</string>
+    <string name="pref_key__sync_device_id" translatable="false">pref_key__sync_device_id</string>
+    <string name="pref_key__backup_target" translatable="false">pref_key__backup_target</string>
+    <string name="pref_key__backup_include_notebook" translatable="false">pref_key__backup_include_notebook</string>
+    <string name="pref_key__webdav_test_connection" translatable="false">pref_key__webdav_test_connection</string>
+    <string name="pref_key__webdav_backup_folder" translatable="false">pref_key__webdav_backup_folder</string>
+    <string name="pref_key__sync_now" translatable="false">pref_key__sync_now</string>
     <string name="pref_key__todotxt__add_completion_date_for_todos" translatable="false">pref_key__todotxt__add_completion_date_for_todos</string>
     <string name="pref_key__todotxt__append_contexts_and_projects_on_end_of_task" translatable="false">pref_key__todotxt__append_contexts_and_projects_on_end_of_task</string>
     <string name="pref_key__todotxt__last_used_archive_filename" translatable="false">pref_key__todotxt__last_used_archive_filename</string>
