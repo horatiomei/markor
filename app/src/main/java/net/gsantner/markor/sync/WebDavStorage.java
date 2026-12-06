@@ -75,7 +75,7 @@ public class WebDavStorage implements RemoteStorage {
     /**
      * Move a file into a remote trash folder, so that deleted files can be restored
      */
-    public boolean moveToTrash(final String path) {
+    public boolean moveToTrash(final String path) throws IOException {
         return _client.move(path, ".markor/trash/" + path);
     }
 
