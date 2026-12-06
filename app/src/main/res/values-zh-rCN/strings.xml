@@ -495,4 +495,11 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="capitalize_sentences">大写句首字母 (a note→A note)</string>
     <string name="use_tab_to_indent">使用 Tab 键缩进行</string>
     <string name="folder_local">本地文件夹</string>
+
+    <!-- 笔记本 / 待办 / 速记 位置 -->
+    <string name="todo_and_quicknote_location">待办与速记位置</string>
+    <string name="todo_and_quicknote_location_summary">待办与速记文档的存放位置</string>
+    <string name="use_default_todo_quicknote_location">使用笔记本默认位置</string>
+    <string name="use_default_todo_quicknote_location_summary">两个文档都存放在笔记本目录下的 .markor 目录中</string>
+    <string name="notebook_directory_summary">笔记的存放目录。待办与速记保存在其 .markor 子目录中</string>
 </resources>

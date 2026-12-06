@@ -524,4 +524,11 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="static_cursor">Static cursor</string>
     <string name="disable_cursor_blinking">Disable cursor blinking</string>
     <string name="folder_local">Folder local</string>
+
+    <!-- Notebook / todo / quicknote location -->
+    <string name="todo_and_quicknote_location">To-Do & QuickNote location</string>
+    <string name="todo_and_quicknote_location_summary">Where the To-Do and QuickNote documents are stored</string>
+    <string name="use_default_todo_quicknote_location">Use notebook default location</string>
+    <string name="use_default_todo_quicknote_location_summary">Store both documents in the .markor directory inside the notebook directory</string>
+    <string name="notebook_directory_summary">Directory of your notes. To-Do and QuickNote are kept in its .markor subdirectory</string>
 </resources>

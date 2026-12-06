@@ -13,6 +13,7 @@ import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Environment;
+import android.text.TextUtils;
 import android.util.Pair;
 
 import androidx.annotation.ColorInt;
@@ -54,6 +55,11 @@ import other.de.stanetz.jpencconverter.PasswordStore;
 
 @SuppressWarnings({"SameParameterValue", "WeakerAccess", "FieldCanBeLocal"})
 public class AppSettings extends GsSharedPreferencesPropertyBackend {
+    /**
+     * Name of the application data directory inside the notebook directory
+     */
+    public static final String APP_DIR_NAME = ".markor";
+
     private final SharedPreferences _prefCache;
     private final SharedPreferences _prefHistory;
     public static Boolean _isDeviceGoodHardware = null;
@@ -91,7 +97,13 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     }
 
     public void setNotebookDirectory(final File file) {
+        final File oldNotebook = getNotebookDirectory();
         setString(R.string.pref_key__notebook_directory, GsFileUtils.getPath(file));
+        if (isUsingDefaultTodoQuickNote()) {
+            // Todo and QuickNote follow the notebook directory
+            moveAppFile(oldNotebook, file, rstr(R.string.todo_default_filename));
+            moveAppFile(oldNotebook, file, rstr(R.string.quicknote_default_filename));
+        }
     }
 
     public File getNotebookDirectory() {
@@ -105,28 +117,118 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
                 rstr(R.string.app_name).toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Application data directory inside the notebook directory.
+     * Holds the todo and quicknote documents as well as all sync/backup state.
+     * It is hidden from the file browser by default (dot-prefixed).
+     */
+    public File getAppDirectory() {
+        return GsFileUtils.join(getNotebookDirectory(), APP_DIR_NAME);
+    }
+
     public File getQuickNoteFile() {
+        if (isUsingDefaultTodoQuickNote()) {
+            return getDefaultQuickNoteFile();
+        }
         return new File(getString(R.string.pref_key__quicknote_filepath, getDefaultQuickNoteFile().getAbsolutePath()));
     }
 
     public void setQuickNoteFile(final File file) {
         setString(R.string.pref_key__quicknote_filepath, GsFileUtils.getPath(file));
+        setUsingDefaultTodoQuickNote(false);
     }
 
     public File getDefaultQuickNoteFile() {
-        return new File(getDefaultNotebookFile(), rstr(R.string.quicknote_default_filename));
+        return GsFileUtils.join(getAppDirectory(), rstr(R.string.quicknote_default_filename));
     }
 
     public File getTodoFile() {
+        if (isUsingDefaultTodoQuickNote()) {
+            return getDefaultTodoFile();
+        }
         return new File(getString(R.string.pref_key__todo_filepath, getDefaultTodoFile().getAbsolutePath()));
     }
 
     public void setTodoFile(final File file) {
         setString(R.string.pref_key__todo_filepath, GsFileUtils.getPath(file));
+        setUsingDefaultTodoQuickNote(false);
     }
 
     public File getDefaultTodoFile() {
-        return new File(getDefaultNotebookFile(), rstr(R.string.todo_default_filename));
+        return GsFileUtils.join(getAppDirectory(), rstr(R.string.todo_default_filename));
+    }
+
+    /**
+     * @return true if todo and quicknote are stored in the app directory ({@link #APP_DIR_NAME})
+     * inside the notebook directory, false if custom locations are used
+     */
+    public boolean isUsingDefaultTodoQuickNote() {
+        return getBool(R.string.pref_key__use_default_todo_quicknote, true);
+    }
+
+    public void setUsingDefaultTodoQuickNote(final boolean value) {
+        setBool(R.string.pref_key__use_default_todo_quicknote, value);
+    }
+
+    /**
+     * Move the current todo/quicknote documents into the app directory and use the default location.
+     * Existing files are moved, never overwritten.
+     */
+    public void useDefaultTodoQuickNoteLocation() {
+        final File appDir = getAppDirectory();
+        if (appDir != null) {
+            appDir.mkdirs();
+        }
+        moveFileIfExists(getQuickNoteFile(), getDefaultQuickNoteFile());
+        moveFileIfExists(getTodoFile(), getDefaultTodoFile());
+        remove(R.string.pref_key__quicknote_filepath);
+        remove(R.string.pref_key__todo_filepath);
+        setUsingDefaultTodoQuickNote(true);
+    }
+
+    /**
+     * One time migration after the app update: documents that were stored directly in the
+     * notebook directory are moved into the app directory. Documents with a user chosen
+     * (custom) location are kept where they are.
+     */
+    public void migrateTodoQuickNoteFiles() {
+        if (getBool(R.string.pref_key__todo_quicknote_migrated_v1, false)) {
+            return;
+        }
+        final boolean hasCustomQuickNote = !TextUtils.isEmpty(getString(R.string.pref_key__quicknote_filepath, null));
+        final boolean hasCustomTodo = !TextUtils.isEmpty(getString(R.string.pref_key__todo_filepath, null));
+        if (hasCustomQuickNote || hasCustomTodo) {
+            // User picked a custom location - respect it
+            setUsingDefaultTodoQuickNote(false);
+        } else {
+            moveFileIfExists(new File(getNotebookDirectory(), rstr(R.string.quicknote_default_filename)), getDefaultQuickNoteFile());
+            moveFileIfExists(new File(getNotebookDirectory(), rstr(R.string.todo_default_filename)), getDefaultTodoFile());
+        }
+        setBool(R.string.pref_key__todo_quicknote_migrated_v1, true);
+    }
+
+    private static void moveAppFile(final File oldNotebook, final File newNotebook, final String name) {
+        if (oldNotebook == null || newNotebook == null || oldNotebook.equals(newNotebook)) {
+            return;
+        }
+        moveFileIfExists(GsFileUtils.join(oldNotebook, APP_DIR_NAME, name), GsFileUtils.join(newNotebook, APP_DIR_NAME, name));
+    }
+
+    /**
+     * Move a file, never overwriting an already existing target file
+     */
+    private static void moveFileIfExists(final File src, final File dst) {
+        if (src == null || dst == null || src.equals(dst) || !src.exists()) {
+            return;
+        }
+        final File parent = dst.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+        if (dst.exists()) {
+            return; // Keep both, do not destroy data
+        }
+        GsFileUtils.renameFile(src, dst);
     }
 
     public File getSnippetsDirectory() {

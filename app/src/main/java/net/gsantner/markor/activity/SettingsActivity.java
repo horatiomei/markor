@@ -162,6 +162,12 @@ public class SettingsActivity extends MarkorBaseActivity {
             updateSummary(R.string.pref_key__todo_filepath,
                     _cu.htmlToSpanned("<small><small>" + _appSettings.getTodoFile().getAbsolutePath().replace(remove, "") + "</small></small>")
             );
+
+            // Todo and QuickNote are stored in the notebook directory by default,
+            // custom locations are optional and hidden in that case
+            final boolean useDefaultTodoQuickNote = _appSettings.isUsingDefaultTodoQuickNote();
+            setPreferenceVisible(R.string.pref_key__quicknote_filepath, !useDefaultTodoQuickNote);
+            setPreferenceVisible(R.string.pref_key__todo_filepath, !useDefaultTodoQuickNote);
             updatePreference(R.string.pref_key__is_launcher_for_special_files_enabled, null,
                     ("Launcher (" + getString(R.string.special_documents) + ")"),
                     getString(R.string.app_drawer_launcher_special_files_description), true
@@ -242,6 +248,15 @@ public class SettingsActivity extends MarkorBaseActivity {
                 } catch (IllegalArgumentException e) {
                     Toast.makeText(context, e.getLocalizedMessage() + "\n\n" + getString(R.string.loading_default_value), Toast.LENGTH_SHORT).show();
                 }
+            } else if (eq(key, R.string.pref_key__use_default_todo_quicknote)) {
+                if (prefs.getBoolean(key, true)) {
+                    // Move documents into the app directory (.markor) inside the notebook directory
+                    _appSettings.useDefaultTodoQuickNoteLocation();
+                }
+                _appSettings.setRecreateMainRequired(true);
+                WrMarkorWidgetProvider.updateLauncherWidgets();
+                TodoWidgetProvider.updateTodoWidgets();
+                doUpdatePreferences();
             } else if (eq(key, R.string.pref_key__notebook_directory, R.string.pref_key__quicknote_filepath, R.string.pref_key__todo_filepath)) {
                 WrMarkorWidgetProvider.updateLauncherWidgets();
                 TodoWidgetProvider.updateTodoWidgets();

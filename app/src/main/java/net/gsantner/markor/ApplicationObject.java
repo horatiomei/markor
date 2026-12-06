@@ -40,6 +40,12 @@ public class ApplicationObject extends Application {
         _app = this;
         _appSettings = new AppSettings(getApplicationContext());
 
+        // One time migration of todo/quicknote into the app directory (.markor)
+        try {
+            _appSettings.migrateTodoQuickNoteFiles();
+        } catch (Exception ignored) {
+        }
+
         // Per https://stackoverflow.com/a/54191884/4717438
         try {
             new WebView(getApplicationContext());
