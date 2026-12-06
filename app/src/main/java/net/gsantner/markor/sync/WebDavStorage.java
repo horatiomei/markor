@@ -65,21 +65,7 @@ public class WebDavStorage implements RemoteStorage {
 
     @Override
     public void mkdirs(final String path) throws IOException {
-        if (path == null || path.isEmpty()) {
-            return;
-        }
-        final String[] parts = path.split("/");
-        final StringBuilder current = new StringBuilder();
-        for (final String part : parts) {
-            if (part.isEmpty()) {
-                continue;
-            }
-            if (current.length() > 0) {
-                current.append("/");
-            }
-            current.append(part);
-            _client.mkcol(current.toString());
-        }
+        _client.mkdirs(path);
     }
 
     @Override

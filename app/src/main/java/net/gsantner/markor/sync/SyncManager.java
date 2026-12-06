@@ -380,7 +380,7 @@ public class SyncManager {
         return entries;
     }
 
-    private static List<String> union(final List<String> a, final List<String> b) {
+    private static List<String> union(final java.util.Collection<String> a, final java.util.Collection<String> b) {
         final List<String> result = new ArrayList<>(a);
         for (final String item : b) {
             if (!result.contains(item)) {

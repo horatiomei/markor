@@ -34,6 +34,8 @@ import java.util.Locale;
  */
 public class WebDavClient {
     public static final String TAG = "WebDavClient";
+    /** HTTP status code for "method not allowed" (not defined in HttpURLConnection) */
+    public static final int HTTP_METHOD_NOT_ALLOWED = 405;
 
     /**
      * A single resource of the remote storage
@@ -63,7 +65,8 @@ public class WebDavClient {
         _baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         _basePath = urlPathOf(_baseUrl);
         _authorization = "Basic " + Base64.encodeToString(
-                (username != null ? username : "") + ":" + (password != null ? password : ""),
+                ((username != null ? username : "") + ":" + (password != null ? password : ""))
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 Base64.NO_WRAP);
         _timeoutMs = timeoutMs > 0 ? timeoutMs : 20000;
     }
@@ -183,13 +186,34 @@ public class WebDavClient {
     public void mkcol(final String path) throws IOException {
         final HttpURLConnection con = openConnection(urlOf(path), "MKCOL");
         final int code = con.getResponseCode();
-        if (code >= 400 && code != HttpURLConnection.HTTP_METHOD_NOT_ALLOWED
+        if (code >= 400 && code != HTTP_METHOD_NOT_ALLOWED
                 && code != HttpURLConnection.HTTP_CONFLICT) {
             final String body = readBody(con, con.getErrorStream());
             con.disconnect();
             throw new IOException("Create folder failed (HTTP " + code + "): " + body);
         }
         con.disconnect();
+    }
+
+    /**
+     * Create all missing folders of a path
+     */
+    public void mkdirs(final String path) throws IOException {
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+        final String[] parts = path.split("/");
+        final StringBuilder current = new StringBuilder();
+        for (final String part : parts) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (current.length() > 0) {
+                current.append("/");
+            }
+            current.append(part);
+            mkcol(current.toString());
+        }
     }
 
     public boolean exists(final String path) throws IOException {
