@@ -32,4 +32,9 @@ for tag in $TAGS; do
     esac
 done
 
-echo "${BASE}-sync.$((MAX + 1))"
+RESULT="${BASE}-sync.$((MAX + 1))"
+if ! printf '%s' "$RESULT" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+    echo "Invalid version computed: '$RESULT'" >&2
+    exit 1
+fi
+echo "$RESULT"

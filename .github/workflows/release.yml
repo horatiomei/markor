@@ -43,7 +43,8 @@ jobs:
       run: |
         set -euo pipefail
         VERSION="${{ github.event.inputs.version }}"
-        if [ -z "$VERSION" ]; then
+        if [ -z "$VERSION" ] && [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+          # Only use the tag name when the workflow was triggered by a tag
           VERSION="${GITHUB_REF#refs/tags/v}"
         fi
         if [ -z "$VERSION" ]; then
