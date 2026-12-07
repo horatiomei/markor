@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version name, e.g. 2026.12.0'
-        required: true
+        description: 'Version name, e.g. 2026.10.0-sync.2 (empty = next number automatically)'
+        required: false
       release_notes:
         description: 'Release notes'
         required: false
@@ -38,6 +38,8 @@ jobs:
       uses: gradle/actions/setup-gradle@v4
 
     - name: "Set version"
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         VERSION="${{ github.event.inputs.version }}"
@@ -45,8 +47,10 @@ jobs:
           VERSION="${GITHUB_REF#refs/tags/v}"
         fi
         if [ -z "$VERSION" ]; then
-          echo "No version given" >&2
-          exit 1
+          # No version given: continue the numbering of the upstream version,
+          # e.g. 2026.10.0-sync.1, 2026.10.0-sync.2, ...
+          VERSION="$(./scripts/next_version.sh)"
+          echo "Auto selected version: $VERSION"
         fi
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
         ./scripts/set_version.sh "$VERSION"
