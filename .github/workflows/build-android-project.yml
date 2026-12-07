@@ -73,6 +73,8 @@ jobs:
   unit-tests:
     name: "Unit tests"
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
 
     - name: "Checkout: Code"
@@ -104,8 +106,6 @@ jobs:
 
     - name: "Report: Publish failure details on the commit"
       if: failure()
-      permissions:
-        contents: write
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
