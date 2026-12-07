@@ -124,8 +124,10 @@ public class SyncUi {
             String message = "";
             boolean success = false;
             try {
+                // Test the address as it was entered - the notebook folder on the server
+                // may not exist yet and is created on the first synchronization.
                 final WebDavClient client = new WebDavClient(
-                        SyncManager.buildBaseUrl(settings),
+                        settings.getWebDavUrl(),
                         settings.getWebDavUsername(),
                         settings.getWebDavPassword(),
                         settings.getWebDavTimeoutSeconds() * 1000);
@@ -139,7 +141,9 @@ public class SyncUi {
             final String text = ok
                     ? activity.getString(R.string.webdav_connection_success)
                     : activity.getString(R.string.webdav_connection_failed)
-                    + (TextUtils.isEmpty(error) ? "" : ": " + error);
+                    + (TextUtils.isEmpty(error) ? "" : ": " + error)
+                    + (error != null && error.toLowerCase().contains("digest")
+                    ? "\n" + activity.getString(R.string.webdav_digest_not_supported) : "");
             activity.runOnUiThread(() -> Toast.makeText(activity, text, Toast.LENGTH_LONG).show());
         }).start();
     }

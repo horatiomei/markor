@@ -596,4 +596,8 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_history_versions_summary">Older versions of a file are kept on this device and can be restored</string>
     <string name="restore">Restore</string>
     <string name="versions">versions</string>
+
+    <!-- WebDAV -->
+    <string name="password_set">Set (••••••)</string>
+    <string name="webdav_digest_not_supported">The server asks for Digest authentication, which is not supported yet. Please use an address that allows Basic authentication.</string>
 </resources>

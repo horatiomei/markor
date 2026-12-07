@@ -182,8 +182,8 @@ public class SettingsActivity extends MarkorBaseActivity {
             updateSummary(R.string.pref_key__webdav_url, _appSettings.isWebDavConfigured()
                     ? _appSettings.getWebDavUrl() : getString(R.string.not_configured));
             updateSummary(R.string.pref_key__webdav_username, _appSettings.getWebDavUsername());
-            updateSummary(R.string.pref_key__webdav_password, _appSettings.getWebDavPassword().isEmpty()
-                    ? getString(R.string.not_set) : getString(R.string.hidden_password));
+            updateSummary(R.string.pref_key__webdav_password, _appSettings.isWebDavPasswordSet()
+                    ? getString(R.string.password_set) : getString(R.string.not_set));
             updateSummary(R.string.pref_key__webdav_remote_directory, _appSettings.getWebDavRemoteDirectory());
 
             updateSummary(R.string.pref_key__sync_device_name, _appSettings.getSyncDeviceName());
@@ -267,9 +267,11 @@ public class SettingsActivity extends MarkorBaseActivity {
             } else if (eq(key, R.string.pref_key__webdav_username)) {
                 _appSettings.setWebDavUsername(prefs.getString(key, ""));
             } else if (eq(key, R.string.pref_key__webdav_password)) {
-                // Store the password encrypted, do not keep a plain text copy in the preferences
-                _appSettings.setWebDavPassword(prefs.getString(key, ""));
-                prefs.edit().remove(key).commit();
+                // Store the password encrypted; only drop the plain text copy if that worked
+                final boolean encrypted = _appSettings.setWebDavPassword(prefs.getString(key, ""));
+                if (encrypted) {
+                    prefs.edit().remove(key).commit();
+                }
                 doUpdatePreferences();
             } else if (eq(key, R.string.pref_key__webdav_remote_directory)) {
                 _appSettings.setWebDavRemoteDirectory(prefs.getString(key, ""));

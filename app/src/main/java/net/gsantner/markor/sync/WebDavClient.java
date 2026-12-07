@@ -76,22 +76,54 @@ public class WebDavClient {
     }
 
     /**
-     * Check if the server is reachable and the credentials are valid
+     * Check if the server is reachable and the credentials are valid.
+     * <p>
+     * Some servers require a trailing slash on the collection url, so that variant is
+     * tried as well. The error of the last attempt is reported to the user.
      */
     public void testConnection() throws IOException {
-        final HttpURLConnection con = openConnection(_baseUrl, "PROPFIND");
-        con.setRequestProperty("Depth", "0");
-        con.setDoOutput(true);
-        writeBody(con, propfindBody());
-        final int code = con.getResponseCode();
-        final String body = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
-        con.disconnect();
+        IOException lastError = null;
+        for (final String candidate : new String[]{_baseUrl, _baseUrl + "/"}) {
+            final HttpURLConnection con = openConnection(candidate, "PROPFIND");
+            con.setRequestProperty("Depth", "0");
+            con.setDoOutput(true);
+            writeBody(con, propfindBody());
+            final int code = con.getResponseCode();
+            final String challenge = con.getHeaderField("WWW-Authenticate");
+            final String body = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
+            con.disconnect();
+            if (code < 400) {
+                return;
+            }
+            lastError = describeError(candidate, code, challenge, body);
+            if (code != HttpURLConnection.HTTP_NOT_FOUND && code != HttpURLConnection.HTTP_BAD_METHOD
+                    && code != HttpURLConnection.HTTP_UNAUTHORIZED && code != 403) {
+                break; // No point in trying other variants
+            }
+        }
+        throw lastError != null ? lastError : new IOException("Connection failed");
+    }
+
+    /**
+     * Build an error message that tells the user what to check
+     */
+    private IOException describeError(final String url, final int code, final String challenge, final String body) {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("HTTP ").append(code);
         if (code == HttpURLConnection.HTTP_UNAUTHORIZED || code == 403) {
-            throw new IOException("Authentication failed (HTTP " + code + ")");
+            sb.append(" - authentication failed");
+            if (challenge != null && challenge.toLowerCase().contains("digest")) {
+                sb.append(" (server requires Digest authentication)");
+            }
+            sb.append(" [").append(url).append("]");
+        } else if (code == HttpURLConnection.HTTP_NOT_FOUND) {
+            sb.append(" - address not found [").append(url).append("]");
+        } else if (code == HttpURLConnection.HTTP_BAD_METHOD) {
+            sb.append(" - server does not allow PROPFIND [").append(url).append("]");
+        } else if (body != null && !body.isEmpty()) {
+            sb.append(" - ").append(body.length() > 200 ? body.substring(0, 200) : body);
         }
-        if (code >= 400) {
-            throw new IOException("Server error (HTTP " + code + "): " + body);
-        }
+        return new IOException(sb.toString());
     }
 
     /**

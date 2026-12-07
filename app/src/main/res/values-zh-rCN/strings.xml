@@ -567,4 +567,8 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_history_versions_summary">文件的旧版本保存在本机，可随时恢复</string>
     <string name="restore">恢复</string>
     <string name="versions">个版本</string>
+
+    <!-- WebDAV -->
+    <string name="password_set">已设置（••••••）</string>
+    <string name="webdav_digest_not_supported">服务器要求 Digest 认证，目前尚未支持；请改用允许 Basic 认证的地址。</string>
 </resources>

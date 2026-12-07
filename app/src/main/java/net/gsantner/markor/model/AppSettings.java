@@ -1335,17 +1335,31 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
         return getString(R.string.pref_key__webdav_password, "");
     }
 
-    public void setWebDavPassword(final String value) {
+    /**
+     * Store the WebDAV password. It is kept in the encrypted keystore if possible.
+     *
+     * @return true if the password was stored encrypted, false if it had to be
+     * stored as plain text in the preferences
+     */
+    public boolean setWebDavPassword(final String value) {
         final String password = value != null ? value : "";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 if (new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password)) {
-                    return;
+                    return true;
                 }
             } catch (Exception ignored) {
             }
         }
         setString(R.string.pref_key__webdav_password, password);
+        return false;
+    }
+
+    /**
+     * @return true if a WebDAV password is configured
+     */
+    public boolean isWebDavPasswordSet() {
+        return !getWebDavPassword().isEmpty();
     }
 
     /**
