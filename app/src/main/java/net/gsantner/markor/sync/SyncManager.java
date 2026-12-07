@@ -164,13 +164,18 @@ public class SyncManager {
                 entry.remoteSize = data.length;
                 entry.remoteLastModified = System.currentTimeMillis();
                 entry.remoteHash = entry.localHash;
-                entry.remoteEtag = null;
+                // Read back the entity tag, otherwise the next run could not detect remote changes
+                entry.remoteEtag = remote.getEtag(action.path);
                 // The local change was made on this device
                 entry.localWriter = settings.getSyncDeviceName();
                 entry.localWriterTime = System.currentTimeMillis();
                 entry.remoteWriter = entry.localWriter;
                 entry.remoteWriterTime = entry.localWriterTime;
+                entry.remoteDeleted = false;
                 entry.lastSyncMillis = System.currentTimeMillis();
+                // Let other devices know who wrote this version
+                writeWriterMeta(remote, action.path, entry.localHash, settings.getSyncDeviceId(),
+                        entry.localWriter, entry.localWriterTime);
                 result.uploaded++;
                 log.append("upload", action.path, "");
                 break;
@@ -199,9 +204,19 @@ public class SyncManager {
                 entry.remoteLastModified = action.remote != null ? action.remote.lastModified : System.currentTimeMillis();
                 entry.remoteHash = entry.localHash;
                 entry.remoteEtag = action.remote != null ? action.remote.etag : null;
+                entry.remoteDeleted = false;
                 // The content was written by the device that changed it on the remote side
-                entry.localWriter = entry.remoteWriter != null ? entry.remoteWriter : "";
-                entry.localWriterTime = entry.remoteWriterTime > 0 ? entry.remoteWriterTime : System.currentTimeMillis();
+                final SyncWriterMeta meta = readWriterMeta(remote, action.path);
+                if (meta != null) {
+                    entry.localWriter = meta.name != null && !meta.name.isEmpty() ? meta.name
+                            : (meta.device != null ? meta.device : "");
+                    entry.localWriterTime = meta.time > 0 ? meta.time : System.currentTimeMillis();
+                } else {
+                    entry.localWriter = entry.remoteWriter != null ? entry.remoteWriter : "";
+                    entry.localWriterTime = entry.remoteWriterTime > 0 ? entry.remoteWriterTime : System.currentTimeMillis();
+                }
+                entry.remoteWriter = entry.localWriter;
+                entry.remoteWriterTime = entry.localWriterTime;
                 entry.lastSyncMillis = System.currentTimeMillis();
                 result.downloaded++;
                 log.append("download", action.path, "");
@@ -259,7 +274,12 @@ public class SyncManager {
                                         final Result result, final SyncLog log, final AppSettings settings) throws IOException {
         final File localFile = new File(notebook, action.path);
         final byte[] remoteData = remote.read(action.path);
-        if (remoteData == null || !localFile.exists()) {
+        if (remoteData == null) {
+            // The file was deleted on the remote side but there are unsynchronized local changes
+            handleRemoteDeletionConflict(action, notebook, state, result, log, settings);
+            return;
+        }
+        if (!localFile.exists()) {
             return;
         }
         final byte[] localData = SyncUtil.readFile(localFile);
@@ -304,7 +324,8 @@ public class SyncManager {
             entry.remoteSize = resolution.winnerContent.length;
             entry.remoteLastModified = now;
             entry.remoteHash = hash;
-            entry.remoteEtag = null;
+            entry.remoteEtag = remote.getEtag(action.path);
+            entry.remoteDeleted = false;
             if (ConflictResolver.SOURCE_LOCAL.equals(resolution.winnerSource)) {
                 entry.localWriter = settings.getSyncDeviceName();
                 entry.localWriterTime = now;
@@ -315,8 +336,73 @@ public class SyncManager {
             entry.remoteWriter = entry.localWriter;
             entry.remoteWriterTime = entry.localWriterTime;
             entry.lastSyncMillis = now;
+            writeWriterMeta(remote, action.path, hash, settings.getSyncDeviceId(),
+                    entry.localWriter, entry.localWriterTime);
         }
         log.append("conflict", action.path, "resolved, kept both versions");
+    }
+
+    /**
+     * Write the information about the author of a version to the remote storage,
+     * so that other devices can tell who has changed a file last.
+     */
+    private static void writeWriterMeta(final WebDavStorage remote, final String path, final String hash,
+                                         final String deviceId, final String deviceName, final long time) {
+        try {
+            final SyncWriterMeta meta = new SyncWriterMeta(hash, deviceId, deviceName, time);
+            remote.write(SyncWriterMeta.metaPathFor(path), meta.toJson().getBytes("UTF-8"), null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Read the information about the author of a version from the remote storage
+     */
+    private static SyncWriterMeta readWriterMeta(final WebDavStorage remote, final String path) {
+        try {
+            final byte[] data = remote.read(SyncWriterMeta.metaPathFor(path));
+            return data != null ? SyncWriterMeta.fromJson(new String(data, "UTF-8")) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * The file was deleted on the remote side, but the local version contains changes that
+     * were not synchronized yet. The local content is kept, the deletion is recorded in the
+     * conflict archive so that nothing gets lost silently.
+     */
+    private static void handleRemoteDeletionConflict(final SyncAction action, final File notebook,
+                                                     final SyncStateStore.State state, final Result result,
+                                                     final SyncLog log, final AppSettings settings) {
+        final File localFile = new File(notebook, action.path);
+        if (!localFile.exists()) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        try {
+            final byte[] localData = SyncUtil.readFile(localFile);
+            final ConflictResolver.Archive archive = ConflictResolver.archive(action.path,
+                    ConflictResolver.timestamp(now), "remote-deleted", settings.getSyncDeviceId(),
+                    new ConflictResolver.Version(ConflictResolver.SOURCE_LOCAL, localData, localFile.lastModified()));
+            SyncUtil.writeFile(new File(notebook, archive.relativePath), localData);
+        } catch (Exception ignored) {
+        }
+
+        final SyncStateEntry entry = stateOf(state, action.path);
+        entry.localSize = localFile.length();
+        entry.localLastModified = localFile.lastModified();
+        entry.localHash = SyncUtil.sha256(localFile);
+        entry.remoteHash = null;
+        entry.remoteEtag = null;
+        entry.remoteDeleted = true;
+        entry.localWriter = settings.getSyncDeviceName();
+        entry.localWriterTime = now;
+        entry.lastSyncMillis = now;
+
+        result.conflicts++;
+        result.conflictPaths.add(action.path);
+        log.append("conflict", action.path, "deleted on remote, local changes kept");
     }
 
     /**

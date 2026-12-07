@@ -45,8 +45,20 @@ public class SyncEngine {
             if (localEntry != null && remoteEntry == null) {
                 if (stateEntry == null) {
                     plan.add(new SyncAction(SyncAction.Type.UPLOAD, path, "new local file", localEntry, null));
+                } else if (stateEntry.remoteDeleted) {
+                    // The remote deletion was handled before and the local copy was kept on purpose
+                    if (stateEntry.isLocalModified(localEntry)) {
+                        plan.add(new SyncAction(SyncAction.Type.UPLOAD, path, "changed again after remote deletion", localEntry, null));
+                    } else {
+                        plan.add(new SyncAction(SyncAction.Type.SKIP, path, "remote deletion kept, local copy preserved", localEntry, null));
+                    }
                 } else if (options.propagateDeletions) {
-                    plan.add(new SyncAction(SyncAction.Type.DELETE_LOCAL, path, "file deleted on remote", localEntry, null));
+                    if (stateEntry.isLocalModified(localEntry)) {
+                        // Unsynchronized local changes must not be thrown away by a remote deletion
+                        plan.add(new SyncAction(SyncAction.Type.CONFLICT, path, "deleted on remote, changed locally", localEntry, null));
+                    } else {
+                        plan.add(new SyncAction(SyncAction.Type.DELETE_LOCAL, path, "file deleted on remote", localEntry, null));
+                    }
                 } else {
                     plan.add(new SyncAction(SyncAction.Type.SKIP, path, "remote deletion not propagated", localEntry, null));
                 }

@@ -24,7 +24,8 @@ public class SyncUtil {
             ".markor/sync/",
             ".markor/snapshots/",
             ".markor/trash/",
-            ".markor/history/"
+            ".markor/history/",
+            ".markor/meta/"
     );
 
     public static String sha256(final byte[] data) {

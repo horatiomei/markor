@@ -36,6 +36,12 @@ public class SyncStateEntry {
     /** Time the current remote content was authored */
     public long remoteWriterTime;
 
+    /**
+     * true if the file was deleted on the remote side but the local copy was kept
+     * because it contained changes that were not synchronized yet
+     */
+    public boolean remoteDeleted;
+
     public long lastSyncMillis;
 
     public SyncStateEntry() {

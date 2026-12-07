@@ -198,4 +198,46 @@ public class SyncEngineTest {
         // c.md: new file on the remote -> download
         assertThat(plan.count(SyncAction.Type.DOWNLOAD)).isEqualTo(1);
     }
+
+    @Test
+    public void remoteDeletionDoesNotThrowAwayLocalChanges() {
+        // The file was deleted on the remote, but the local version has unsynchronized changes
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "h2", 11)),
+                map(),
+                stateMap(state("a.md", "h1", 10)),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.DELETE_LOCAL)).isZero();
+        assertThat(plan.count(SyncAction.Type.CONFLICT)).isEqualTo(1);
+    }
+
+    @Test
+    public void handledRemoteDeletionKeepsTheLocalCopy() {
+        final SyncStateEntry state = state("a.md", "h1", 10);
+        state.remoteDeleted = true;
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "h1", 10)),
+                map(),
+                stateMap(state),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.DELETE_LOCAL)).isZero();
+        assertThat(plan.count(SyncAction.Type.CONFLICT)).isZero();
+        assertThat(plan.count(SyncAction.Type.SKIP)).isEqualTo(1);
+    }
+
+    @Test
+    public void changedFileAfterRemoteDeletionIsUploadedAgain() {
+        final SyncStateEntry state = state("a.md", "h1", 10);
+        state.remoteDeleted = true;
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "h2", 11)),
+                map(),
+                stateMap(state),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.UPLOAD)).isEqualTo(1);
+        assertThat(plan.count(SyncAction.Type.DELETE_LOCAL)).isZero();
+    }
 }

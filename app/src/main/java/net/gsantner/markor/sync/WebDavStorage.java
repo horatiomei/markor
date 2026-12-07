@@ -73,6 +73,13 @@ public class WebDavStorage implements RemoteStorage {
     }
 
     /**
+     * @return the entity tag of a remote file or null if the server does not provide one
+     */
+    public String getEtag(final String path) throws IOException {
+        return _client.getEtag(path);
+    }
+
+    /**
      * Move a file into a remote trash folder, so that deleted files can be restored
      */
     public boolean moveToTrash(final String path) throws IOException {
