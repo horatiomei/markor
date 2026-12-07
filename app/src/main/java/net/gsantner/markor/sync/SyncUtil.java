@@ -23,7 +23,8 @@ public class SyncUtil {
     public static final List<String> EXCLUDED_PATHS = Arrays.asList(
             ".markor/sync/",
             ".markor/snapshots/",
-            ".markor/trash/"
+            ".markor/trash/",
+            ".markor/history/"
     );
 
     public static String sha256(final byte[] data) {

@@ -30,6 +30,7 @@ import net.gsantner.markor.R;
 import net.gsantner.markor.activity.MarkorBaseActivity;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.sync.SyncHistory;
 import net.gsantner.markor.sync.SyncOptions;
 import net.gsantner.markor.util.ShortcutUtils;
 import net.gsantner.opoc.format.GsTextUtils;
@@ -1468,6 +1469,35 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
             setString(R.string.pref_key__sync_device_id, id);
         }
         return id;
+    }
+
+    /**
+     * @return the name of this device, shown as author of synchronized changes
+     */
+    public String getSyncDeviceName() {
+        String name = getString(R.string.pref_key__sync_device_name, "");
+        if (TextUtils.isEmpty(name)) {
+            name = Build.MODEL != null ? Build.MODEL.trim() : "";
+            if (TextUtils.isEmpty(name)) {
+                name = "device";
+            }
+        }
+        return name;
+    }
+
+    public void setSyncDeviceName(final String value) {
+        setString(R.string.pref_key__sync_device_name, value != null ? value.trim() : "");
+    }
+
+    /**
+     * @return how many old versions are kept per file in the local history
+     */
+    public int getSyncHistoryVersions() {
+        return getInt(R.string.pref_key__sync_history_versions, SyncHistory.DEFAULT_MAX_VERSIONS_PER_FILE);
+    }
+
+    public void setSyncHistoryVersions(final int value) {
+        setInt(R.string.pref_key__sync_history_versions, value);
     }
 
     /**

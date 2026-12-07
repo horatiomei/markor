@@ -582,4 +582,18 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="backup_downloaded">Backup downloaded</string>
     <string name="not_configured">Not configured</string>
     <string name="not_set">Not set</string>
+
+    <!-- Version history and sync authorship -->
+    <string name="last_modified_by">Last modified by</string>
+    <string name="version_history">Version history</string>
+    <string name="no_version_history">No older versions</string>
+    <string name="restore_version">Restore this version?</string>
+    <string name="version_restored">Version restored</string>
+    <string name="unknown_device">Unknown device</string>
+    <string name="sync_device_name">Device name</string>
+    <string name="sync_device_name_summary">Shown as author of your changes</string>
+    <string name="sync_history_versions">Versions kept per file</string>
+    <string name="sync_history_versions_summary">Older versions of a file are kept on this device and can be restored</string>
+    <string name="restore">Restore</string>
+    <string name="versions">versions</string>
 </resources>

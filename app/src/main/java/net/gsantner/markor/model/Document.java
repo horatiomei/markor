@@ -27,7 +27,9 @@ import net.gsantner.markor.activity.MainActivity;
 import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.format.markdown.MarkdownTextConverter;
 import net.gsantner.markor.util.MarkorContextUtils;
+import net.gsantner.markor.sync.SyncManager;
 import net.gsantner.markor.sync.SyncScheduler;
+import net.gsantner.markor.sync.SyncUtil;
 import net.gsantner.opoc.util.GsContextUtils;
 import net.gsantner.opoc.util.GsFileUtils;
 
@@ -298,6 +300,17 @@ public class Document implements Serializable {
         // Don't write same content if base file not changed
         if (!hasFileChangedSinceLastLoad() && isContentSame(content)) {
             return true;
+        }
+
+        // Keep the previous version in the local history before it gets overwritten
+        try {
+            final AppSettings settings = AppSettings.get(context);
+            final File notebook = settings.getNotebookDirectory();
+            if (file.exists() && file.getAbsolutePath().startsWith(notebook.getAbsolutePath())) {
+                SyncManager.archiveHistory(settings, SyncUtil.relativePath(notebook, file), file,
+                        settings.getSyncDeviceName());
+            }
+        } catch (Exception ignored) {
         }
 
         boolean success;

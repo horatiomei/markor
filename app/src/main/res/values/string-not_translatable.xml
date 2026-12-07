@@ -151,6 +151,8 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="pref_key__sync_max_file_size_mb" translatable="false">pref_key__sync_max_file_size_mb</string>
     <string name="pref_key__sync_snapshot" translatable="false">pref_key__sync_snapshot</string>
     <string name="pref_key__sync_device_id" translatable="false">pref_key__sync_device_id</string>
+    <string name="pref_key__sync_device_name" translatable="false">pref_key__sync_device_name</string>
+    <string name="pref_key__sync_history_versions" translatable="false">pref_key__sync_history_versions</string>
     <string name="pref_key__backup_target" translatable="false">pref_key__backup_target</string>
     <string name="pref_key__backup_include_notebook" translatable="false">pref_key__backup_include_notebook</string>
     <string name="pref_key__webdav_test_connection" translatable="false">pref_key__webdav_test_connection</string>

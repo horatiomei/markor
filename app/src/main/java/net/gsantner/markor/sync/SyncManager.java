@@ -165,6 +165,11 @@ public class SyncManager {
                 entry.remoteLastModified = System.currentTimeMillis();
                 entry.remoteHash = entry.localHash;
                 entry.remoteEtag = null;
+                // The local change was made on this device
+                entry.localWriter = settings.getSyncDeviceName();
+                entry.localWriterTime = System.currentTimeMillis();
+                entry.remoteWriter = entry.localWriter;
+                entry.remoteWriterTime = entry.localWriterTime;
                 entry.lastSyncMillis = System.currentTimeMillis();
                 result.uploaded++;
                 log.append("upload", action.path, "");
@@ -180,6 +185,11 @@ public class SyncManager {
                 if (parent != null) {
                     parent.mkdirs();
                 }
+                final SyncStateEntry previous = state.files.get(action.path);
+                if (file.exists()) {
+                    archiveHistory(settings, action.path, file,
+                            previous != null ? previous.localWriter : settings.getSyncDeviceName());
+                }
                 SyncUtil.writeFile(file, data);
                 final SyncStateEntry entry = stateOf(state, action.path);
                 entry.localSize = data.length;
@@ -189,6 +199,9 @@ public class SyncManager {
                 entry.remoteLastModified = action.remote != null ? action.remote.lastModified : System.currentTimeMillis();
                 entry.remoteHash = entry.localHash;
                 entry.remoteEtag = action.remote != null ? action.remote.etag : null;
+                // The content was written by the device that changed it on the remote side
+                entry.localWriter = entry.remoteWriter != null ? entry.remoteWriter : "";
+                entry.localWriterTime = entry.remoteWriterTime > 0 ? entry.remoteWriterTime : System.currentTimeMillis();
                 entry.lastSyncMillis = System.currentTimeMillis();
                 result.downloaded++;
                 log.append("download", action.path, "");
@@ -275,6 +288,11 @@ public class SyncManager {
         }
         // The winning version becomes the main file on both sides
         if (resolution.winnerContent != null) {
+            final SyncStateEntry previous = state.files.get(action.path);
+            if (localFile.exists()) {
+                archiveHistory(settings, action.path, localFile,
+                        previous != null ? previous.localWriter : settings.getSyncDeviceName());
+            }
             SyncUtil.writeFile(localFile, resolution.winnerContent);
             remote.write(action.path, resolution.winnerContent, action.remote != null ? action.remote.etag : null);
 
@@ -287,9 +305,42 @@ public class SyncManager {
             entry.remoteLastModified = now;
             entry.remoteHash = hash;
             entry.remoteEtag = null;
+            if (ConflictResolver.SOURCE_LOCAL.equals(resolution.winnerSource)) {
+                entry.localWriter = settings.getSyncDeviceName();
+                entry.localWriterTime = now;
+            } else {
+                entry.localWriter = entry.remoteWriter != null ? entry.remoteWriter : "";
+                entry.localWriterTime = entry.remoteWriterTime > 0 ? entry.remoteWriterTime : now;
+            }
+            entry.remoteWriter = entry.localWriter;
+            entry.remoteWriterTime = entry.localWriterTime;
             entry.lastSyncMillis = now;
         }
         log.append("conflict", action.path, "resolved, kept both versions");
+    }
+
+    /**
+     * Store the current content of a file in the local version history
+     */
+    public static void archiveHistory(final AppSettings settings, final String relativePath,
+                                      final File file, final String author) {
+        try {
+            final int maxVersions = settings.getSyncHistoryVersions();
+            if (maxVersions <= 0 || file == null || !file.exists()) {
+                return;
+            }
+            if (file.length() > SyncHistory.MAX_ARCHIVE_FILE_SIZE) {
+                return;
+            }
+            final byte[] data = SyncUtil.readFile(file);
+            if (data == null) {
+                return;
+            }
+            final SyncHistory history = new SyncHistory(settings.getAppDirectory());
+            history.archive(relativePath, data, System.currentTimeMillis(), author);
+            history.prune(relativePath, maxVersions);
+        } catch (Exception ignored) {
+        }
     }
 
     /**

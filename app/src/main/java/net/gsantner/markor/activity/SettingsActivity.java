@@ -186,6 +186,10 @@ public class SettingsActivity extends MarkorBaseActivity {
                     ? getString(R.string.not_set) : getString(R.string.hidden_password));
             updateSummary(R.string.pref_key__webdav_remote_directory, _appSettings.getWebDavRemoteDirectory());
 
+            updateSummary(R.string.pref_key__sync_device_name, _appSettings.getSyncDeviceName());
+            updateSummary(R.string.pref_key__sync_history_versions,
+                    String.valueOf(_appSettings.getSyncHistoryVersions()));
+
             final String fileDescFormat = _appSettings.getString(R.string.pref_key__file_description_format, "");
             if (fileDescFormat.equals("")) {
                 updateSummary(R.string.pref_key__file_description_format, getString(R.string.default_));
@@ -306,6 +310,13 @@ public class SettingsActivity extends MarkorBaseActivity {
                 }
             } else if (eq(key, R.string.pref_key__sync_snapshot)) {
                 _appSettings.setSyncSnapshotEnabled(prefs.getBoolean(key, true));
+            } else if (eq(key, R.string.pref_key__sync_device_name)) {
+                _appSettings.setSyncDeviceName(prefs.getString(key, ""));
+            } else if (eq(key, R.string.pref_key__sync_history_versions)) {
+                try {
+                    _appSettings.setSyncHistoryVersions(Integer.parseInt(prefs.getString(key, "10")));
+                } catch (NumberFormatException ignored) {
+                }
             } else if (eq(key, R.string.pref_key__backup_target)) {
                 _appSettings.setBackupTarget(prefs.getString(key, "local"));
             } else if (eq(key, R.string.pref_key__backup_include_notebook)) {

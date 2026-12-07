@@ -384,6 +384,20 @@
                 android:summary="@string/sync_snapshot_summary"
                 android:title="@string/sync_snapshot" />
 
+            <androidx.preference.EditTextPreference
+                android:defaultValue=""
+                android:dialogMessage="@string/sync_device_name_summary"
+                android:icon="@drawable/ic_settings_black_24dp"
+                android:key="@string/pref_key__sync_device_name"
+                android:title="@string/sync_device_name" />
+
+            <androidx.preference.EditTextPreference
+                android:defaultValue="10"
+                android:dialogMessage="@string/sync_history_versions_summary"
+                android:icon="@drawable/ic_folder_gray_24dp"
+                android:key="@string/pref_key__sync_history_versions"
+                android:title="@string/sync_history_versions" />
+
             <Preference
                 android:icon="@drawable/ic_sync_black_24dp"
                 android:key="@string/pref_key__sync_now"

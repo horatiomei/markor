@@ -26,6 +26,16 @@ public class SyncStateEntry {
     public String remoteHash;
     public String remoteEtag;
 
+    /** Name of the device that authored the current local content */
+    public String localWriter;
+    /** Time the current local content was authored */
+    public long localWriterTime;
+
+    /** Name of the device that authored the current remote content */
+    public String remoteWriter;
+    /** Time the current remote content was authored */
+    public long remoteWriterTime;
+
     public long lastSyncMillis;
 
     public SyncStateEntry() {

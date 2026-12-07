@@ -27,10 +27,16 @@ import androidx.fragment.app.FragmentManager;
 
 import net.gsantner.markor.R;
 import net.gsantner.markor.model.AppSettings;
+import net.gsantner.markor.sync.SyncHistory;
+import net.gsantner.markor.sync.SyncManager;
+import net.gsantner.markor.sync.SyncStateEntry;
+import net.gsantner.markor.sync.SyncStateStore;
+import net.gsantner.markor.sync.SyncUtil;
 import net.gsantner.opoc.util.GsContextUtils;
 import net.gsantner.opoc.util.GsFileUtils;
 
 import java.io.File;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -116,6 +122,8 @@ public class FileInfoDialog extends DialogFragment {
             tv(root, R.id.ui__fileinfodialog__textinfo_description).setText(String.format(Locale.ENGLISH, "%d / %d / %d", valLines.intValue(), valWords.intValue(), valChars.intValue()));
 
         }
+        showSyncInfo(root, file);
+
         dialogBuilder.setPositiveButton(getString(android.R.string.ok), (dialogInterface, i) -> {
             dialogInterface.dismiss();
         });
@@ -135,6 +143,71 @@ public class FileInfoDialog extends DialogFragment {
         });
 
         return dialogBuilder;
+    }
+
+    /**
+     * Show who changed the file last and the list of older versions
+     */
+    private void showSyncInfo(final View root, final File file) {
+        final AppSettings settings = AppSettings.get(getContext());
+        final File notebook = settings.getNotebookDirectory();
+        if (!file.isFile() || !file.getAbsolutePath().startsWith(notebook.getAbsolutePath())) {
+            return;
+        }
+        final String relative = SyncUtil.relativePath(notebook, file);
+        final SyncStateStore.State state = new SyncStateStore(settings.getAppDirectory()).load();
+        final SyncStateEntry entry = state.files.get(relative);
+        final String writer = entry != null && entry.localWriter != null && !entry.localWriter.isEmpty()
+                ? entry.localWriter : getString(R.string.unknown_device);
+        final long writerTime = entry != null ? entry.localWriterTime : 0;
+        tv(root, R.id.ui__fileinfodialog__last_modified_by).setText(writerTime > 0
+                ? writer + " · " + DateUtils.formatDateTime(getContext(), writerTime,
+                (DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_NUMERIC_DATE))
+                : writer);
+
+        final List<SyncHistory.Version> versions = new SyncHistory(settings.getAppDirectory()).list(relative);
+        final TextView historyView = tv(root, R.id.ui__fileinfodialog__history);
+        if (versions.isEmpty()) {
+            historyView.setText(R.string.no_version_history);
+        } else {
+            historyView.setText(versions.size() + " " + getString(R.string.versions));
+            historyView.setOnClickListener(v -> showHistoryDialog(versions, file, relative));
+        }
+    }
+
+    private void showHistoryDialog(final List<SyncHistory.Version> versions, final File file, final String relative) {
+        final String[] items = new String[versions.size()];
+        for (int i = 0; i < versions.size(); i++) {
+            final SyncHistory.Version version = versions.get(i);
+            final String device = version.device != null && !version.device.isEmpty()
+                    ? version.device : getString(R.string.unknown_device);
+            items[i] = device + " · " + DateUtils.formatDateTime(getContext(), version.time,
+                    (DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_NUMERIC_DATE));
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.version_history)
+                .setItems(items, (dialog, which) -> confirmRestore(versions.get(which), file, relative))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmRestore(final SyncHistory.Version version, final File file, final String relative) {
+        new AlertDialog.Builder(requireContext())
+                .setMessage(R.string.restore_version)
+                .setPositiveButton(R.string.restore, (dialog, which) -> {
+                    final AppSettings settings = AppSettings.get(requireContext());
+                    // Keep the current content, so that a restore can be undone
+                    SyncManager.archiveHistory(settings, relative, file, settings.getSyncDeviceName());
+                    final boolean ok = new SyncHistory(settings.getAppDirectory()).restore(version, file);
+                    Toast.makeText(requireContext(),
+                            ok ? R.string.version_restored : R.string.failed_to_restore_settings_from_backup,
+                            Toast.LENGTH_SHORT).show();
+                    if (ok) {
+                        dismiss();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private TextView tv(View root, @IdRes int resId) {
