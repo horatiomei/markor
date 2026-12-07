@@ -24,6 +24,8 @@ import java.util.List;
 public class SyncHistory {
     public static final String HISTORY_DIR = ".markor/history";
     public static final int DEFAULT_MAX_VERSIONS_PER_FILE = 10;
+    /** Separator between the fields of an archived version file name */
+    private static final char SEPARATOR = '~';
     /** Files bigger than this are not kept in the history */
     public static final long MAX_ARCHIVE_FILE_SIZE = 2 * 1024 * 1024;
 
@@ -72,8 +74,16 @@ public class SyncHistory {
                 return null;
             }
             final String hash = SyncUtil.sha256(content);
-            final String name = ConflictResolver.timestamp(nowMillis) + "-" + sanitize(deviceName)
-                    + "-" + (hash != null ? hash.substring(0, Math.min(8, hash.length())) : "unknown")
+
+            // Do not store the same content twice in a row (e.g. repeated saves)
+            final List<Version> existing = list(relativePath);
+            if (!existing.isEmpty() && hash != null && hash.equalsIgnoreCase(existing.get(0).hash)) {
+                return existing.get(0).file;
+            }
+
+            // Fields are separated by '~', the device name may contain '-' itself
+            final String name = ConflictResolver.timestamp(nowMillis) + "~" + sanitize(deviceName)
+                    + "~" + (hash != null ? hash.substring(0, Math.min(8, hash.length())) : "unknown")
                     + extensionOf(relativePath);
             final File target = new File(dir, name);
             SyncUtil.writeFile(target, content);
@@ -98,12 +108,34 @@ public class SyncHistory {
                 continue;
             }
             final String name = file.getName();
-            final int dash = name.indexOf('-');
-            final String timePart = dash > 0 ? name.substring(0, dash) : "";
-            final String rest = dash > 0 ? name.substring(dash + 1) : "";
-            final int dash2 = rest.lastIndexOf('-');
-            final String device = dash2 > 0 ? rest.substring(0, dash2) : "";
-            final String hash = dash2 > 0 ? rest.substring(dash2 + 1) : "";
+            String timePart = "";
+            String device = "";
+            String hash = "";
+            final int sep = name.indexOf(SEPARATOR);
+            if (sep > 0) {
+                // <yyyyMMdd-HHmmss>~<device>~<hash><ext>
+                timePart = name.substring(0, sep);
+                final String rest = name.substring(sep + 1);
+                final int sep2 = rest.indexOf(SEPARATOR);
+                if (sep2 > 0) {
+                    device = rest.substring(0, sep2);
+                    hash = rest.substring(sep2 + 1);
+                } else {
+                    device = rest;
+                }
+            } else {
+                // Legacy format: <yyyyMMdd-HHmmss>-<device>-<hash><ext>
+                final int dash = name.indexOf('-');
+                timePart = dash > 0 ? name.substring(0, dash) : "";
+                final String rest = dash > 0 ? name.substring(dash + 1) : "";
+                final int dash2 = rest.lastIndexOf('-');
+                device = dash2 > 0 ? rest.substring(0, dash2) : "";
+                hash = dash2 > 0 ? rest.substring(dash2 + 1) : "";
+            }
+            final int dot = hash.lastIndexOf('.');
+            if (dot > 0) {
+                hash = hash.substring(0, dot);
+            }
             long time = 0;
             try {
                 time = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)

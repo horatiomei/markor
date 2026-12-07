@@ -73,6 +73,17 @@ public class SyncHistoryTest {
     }
 
     @Test
+    public void sameContentIsNotArchivedTwice() throws Exception {
+        final SyncHistory history = new SyncHistory(tempDir());
+        final File first = history.archive("a.md", "same".getBytes(StandardCharsets.UTF_8),
+                1_700_000_000_000L, "phone");
+        final File second = history.archive("a.md", "same".getBytes(StandardCharsets.UTF_8),
+                1_700_000_060_000L, "phone");
+        assertThat(second.getAbsolutePath()).isEqualTo(first.getAbsolutePath());
+        assertThat(history.list("a.md")).hasSize(1);
+    }
+
+    @Test
     public void historyIsNotSynchronized() {
         assertThat(SyncUtil.isExcluded(".markor/history/a.md")).isTrue();
     }
