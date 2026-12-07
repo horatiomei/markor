@@ -28,6 +28,8 @@ public class SyncHistory {
     private static final char SEPARATOR = '~';
     /** Files bigger than this are not kept in the history */
     public static final long MAX_ARCHIVE_FILE_SIZE = 2 * 1024 * 1024;
+    /** Number of hash characters that are stored in the name of an archived version */
+    public static final int HASH_PREFIX_LENGTH = 8;
 
     /**
      * One archived version of a file
@@ -75,15 +77,20 @@ public class SyncHistory {
             }
             final String hash = SyncUtil.sha256(content);
 
-            // Do not store the same content twice in a row (e.g. repeated saves)
+            // Do not store the same content twice in a row (e.g. repeated saves).
+            // The file name only holds the first characters of the hash, so compare those.
             final List<Version> existing = list(relativePath);
-            if (!existing.isEmpty() && hash != null && hash.equalsIgnoreCase(existing.get(0).hash)) {
-                return existing.get(0).file;
+            if (!existing.isEmpty() && hash != null && !hash.isEmpty()) {
+                final String prefix = hash.substring(0, Math.min(HASH_PREFIX_LENGTH, hash.length()));
+                final Version newest = existing.get(0);
+                if (newest.hash != null && newest.hash.equalsIgnoreCase(prefix)) {
+                    return newest.file;
+                }
             }
 
             // Fields are separated by '~', the device name may contain '-' itself
             final String name = ConflictResolver.timestamp(nowMillis) + "~" + sanitize(deviceName)
-                    + "~" + (hash != null ? hash.substring(0, Math.min(8, hash.length())) : "unknown")
+                    + "~" + (hash != null ? hash.substring(0, Math.min(HASH_PREFIX_LENGTH, hash.length())) : "unknown")
                     + extensionOf(relativePath);
             final File target = new File(dir, name);
             SyncUtil.writeFile(target, content);
