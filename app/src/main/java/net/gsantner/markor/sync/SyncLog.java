@@ -36,6 +36,7 @@ public class SyncLog {
         public String message = "";
     }
 
+    private static final List<Entry> _memory = new ArrayList<>();
     private final File _file;
     private final Gson _gson = new GsonBuilder().setPrettyPrinting().create();
 
@@ -56,13 +57,21 @@ public class SyncLog {
     }
 
     public void append(final String type, final String path, final String message) {
+        final Entry entry = new Entry();
+        entry.time = System.currentTimeMillis();
+        entry.type = type != null ? type : "";
+        entry.path = path != null ? path : "";
+        entry.message = message != null ? message : "";
+        // Keep the entries in memory as well, so that they are visible even if the
+        // log file cannot be written (for example when the storage is not accessible)
+        synchronized (_memory) {
+            _memory.add(entry);
+            while (_memory.size() > 200) {
+                _memory.remove(0);
+            }
+        }
         try {
             final List<Entry> entries = read();
-            final Entry entry = new Entry();
-            entry.time = System.currentTimeMillis();
-            entry.type = type;
-            entry.path = path;
-            entry.message = message;
             entries.add(entry);
             while (entries.size() > MAX_ENTRIES) {
                 entries.remove(0);
@@ -78,17 +87,37 @@ public class SyncLog {
     }
 
     public List<Entry> read() {
+        final List<Entry> entries = new ArrayList<>();
         try {
             if (_file.exists()) {
                 final Type type = new TypeToken<List<Entry>>() {
                 }.getType();
-                final List<Entry> entries = _gson.fromJson(new String(SyncUtil.readFile(_file), "UTF-8"), type);
-                if (entries != null) {
-                    return entries;
+                final List<Entry> stored = _gson.fromJson(new String(SyncUtil.readFile(_file), "UTF-8"), type);
+                if (stored != null) {
+                    entries.addAll(stored);
                 }
             }
         } catch (Exception ignored) {
         }
-        return new ArrayList<>();
+        // Entries that are only in memory (the file could not be written)
+        synchronized (_memory) {
+            for (final Entry entry : _memory) {
+                if (!contains(entries, entry)) {
+                    entries.add(entry);
+                }
+            }
+        }
+        java.util.Collections.sort(entries, (a, b) -> Long.compare(a.time, b.time));
+        return entries;
+    }
+
+    private static boolean contains(final List<Entry> entries, final Entry entry) {
+        for (final Entry other : entries) {
+            if (other.time == entry.time && other.type.equals(entry.type)
+                    && other.path.equals(entry.path) && other.message.equals(entry.message)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

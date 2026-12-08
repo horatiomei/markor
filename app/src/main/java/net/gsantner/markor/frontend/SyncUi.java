@@ -79,6 +79,21 @@ public class SyncUi {
                 || activity.getString(R.string.sync_not_configured).equals(result.message)) {
             message.append("\n").append(activity.getString(R.string.sync_enable_hint));
         }
+        if (!result.remoteFiles.isEmpty()) {
+            message.append("\n\n").append(activity.getString(R.string.sync_remote_files));
+            for (int i = 0; i < Math.min(20, result.remoteFiles.size()); i++) {
+                message.append("\n• ").append(result.remoteFiles.get(i));
+            }
+            if (result.remoteFiles.size() > 20) {
+                message.append("\n… ").append(result.remoteFiles.size() - 20).append(" more");
+            }
+        }
+        if (!result.logLines.isEmpty()) {
+            message.append("\n\n").append(activity.getString(R.string.sync_log_lines));
+            for (final String line : result.logLines) {
+                message.append("\n").append(line);
+            }
+        }
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.sync_result_title)
                 .setMessage(message.toString())

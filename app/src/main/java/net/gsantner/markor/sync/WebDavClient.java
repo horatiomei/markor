@@ -8,9 +8,7 @@
 package net.gsantner.markor.sync;
 
 import android.util.Base64;
-import android.util.Xml;
 
-import org.xmlpull.v1.XmlPullParser;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -20,12 +18,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.ProtocolException;
 import java.net.URL;
-import java.net.URLDecoder;
 import java.net.URLEncoder;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Small WebDAV client (PROPFIND, GET, PUT, DELETE, MKCOL, MOVE) with basic authentication.
@@ -377,110 +372,16 @@ public class WebDavClient {
      */
     private void parseMultiStatus(final String xml, final List<DavItem> items) {
         try {
-            final XmlPullParser parser = Xml.newPullParser();
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
-            parser.setInput(new InputStreamReader(new java.io.ByteArrayInputStream(xml.getBytes("UTF-8")), "UTF-8"));
-
-            String href = null;
-            long size = 0;
-            long lastModified = 0;
-            String etag = null;
-            boolean collection = false;
-            boolean inResponse = false;
-            boolean inProp = false;
-            int event = parser.getEventType();
-
-            while (event != XmlPullParser.END_DOCUMENT) {
-                if (event == XmlPullParser.START_TAG) {
-                    final String name = parser.getName();
-                    if ("response".equals(name)) {
-                        inResponse = true;
-                        href = null;
-                        size = 0;
-                        lastModified = 0;
-                        etag = null;
-                        collection = false;
-                    } else if (inResponse && "prop".equals(name)) {
-                        inProp = true;
-                    } else if (inResponse && inProp && "href".equals(name)) {
-                        href = parser.nextText();
-                    } else if (inResponse && inProp && "getcontentlength".equals(name)) {
-                        size = parseLong(parser.nextText());
-                    } else if (inResponse && inProp && "getlastmodified".equals(name)) {
-                        lastModified = parseDate(parser.nextText());
-                    } else if (inResponse && inProp && "getetag".equals(name)) {
-                        etag = parser.nextText();
-                    } else if (inResponse && inProp && "collection".equals(name)) {
-                        collection = true;
-                    }
-                } else if (event == XmlPullParser.END_TAG) {
-                    final String name = parser.getName();
-                    if ("response".equals(name) && inResponse) {
-                        final String path = relativePathOf(href);
-                        if (path != null && !path.isEmpty()) {
-                            items.add(new DavItem(path, collection, size, lastModified, etag));
-                        }
-                        inResponse = false;
-                        inProp = false;
-                    } else if ("prop".equals(name)) {
-                        inProp = false;
-                    }
+            for (final DavXmlParser.Item item : new DavXmlParser().parse(xml)) {
+                final String path = DavPaths.relativeTo(item.href, _basePath);
+                if (path != null && !path.isEmpty()) {
+                    items.add(new DavItem(path, item.collection, item.size, item.lastModified, item.etag));
                 }
-                event = parser.next();
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse WebDAV response", e);
         }
     }
 
-    /**
-     * Convert an absolute href of the server into a path relative to the sync root
-     */
-    private String relativePathOf(final String href) {
-        if (href == null) {
-            return null;
-        }
-        String path = href;
-        final int schemeIndex = path.indexOf("://");
-        if (schemeIndex >= 0) {
-            final int pathIndex = path.indexOf('/', schemeIndex + 3);
-            path = pathIndex >= 0 ? path.substring(pathIndex) : "/";
-        }
-        try {
-            path = URLDecoder.decode(path, "UTF-8");
-        } catch (Exception ignored) {
-        }
-        if (_basePath != null && !_basePath.isEmpty() && path.startsWith(_basePath)) {
-            path = path.substring(_basePath.length());
-        }
-        while (path.startsWith("/")) {
-            path = path.substring(1);
-        }
-        while (path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-        return path;
-    }
 
-    private static long parseLong(final String value) {
-        try {
-            return value != null ? Long.parseLong(value.trim()) : 0;
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    private static long parseDate(final String value) {
-        if (value == null) {
-            return 0;
-        }
-        final String[] formats = {"EEE, dd MMM yyyy HH:mm:ss zzz", "yyyy-MM-dd'T'HH:mm:ss'Z'"};
-        for (final String format : formats) {
-            try {
-                return new SimpleDateFormat(format, Locale.US).parse(value.trim()).getTime();
-            } catch (Exception ignored) {
-            }
-        }
-        return 0;
-    }
 }

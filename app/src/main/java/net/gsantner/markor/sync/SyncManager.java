@@ -46,6 +46,16 @@ public class SyncManager {
         public int skipped = 0;
         public int localFileCount = 0;
         public int remoteFileCount = 0;
+        /** Number of planned actions per type, filled before the actions are executed */
+        public int plannedUpload = 0;
+        public int plannedDownload = 0;
+        public int plannedDelete = 0;
+        public int plannedConflict = 0;
+        public int plannedSkip = 0;
+        /** Names of the files that were found on the remote */
+        public final List<String> remoteFiles = new ArrayList<>();
+        /** The log entries of this run, shown in the result dialog */
+        public final List<String> logLines = new ArrayList<>();
         public final List<String> conflictPaths = new ArrayList<>();
         public final List<String> errors = new ArrayList<>();
 
@@ -57,6 +67,8 @@ public class SyncManager {
                         .append(" ⚠").append(conflicts);
             }
             sb.append("\n").append(context.getString(R.string.sync_file_counts, localFileCount, remoteFileCount));
+            sb.append("\n").append(context.getString(R.string.sync_plan_counts,
+                    plannedUpload, plannedDownload, plannedDelete, plannedConflict, plannedSkip));
             if (message != null && !message.isEmpty()) {
                 sb.append("\n").append(message);
             }
@@ -115,10 +127,31 @@ public class SyncManager {
             final Map<String, SyncEntry> remoteEntries = scanRemote(remote, state.files);
             result.localFileCount = localEntries.size();
             result.remoteFileCount = remoteEntries.size();
+            for (final String path : remoteEntries.keySet()) {
+                if (result.remoteFiles.size() < 100) {
+                    result.remoteFiles.add(path);
+                }
+            }
+            final StringBuilder remoteNames = new StringBuilder();
+            for (final String path : result.remoteFiles) {
+                if (remoteNames.length() > 0) {
+                    remoteNames.append(", ");
+                }
+                remoteNames.append(path);
+            }
             log.append("info", "", "local files: " + result.localFileCount
-                    + ", remote files: " + result.remoteFileCount);
+                    + ", remote files: " + result.remoteFileCount
+                    + (result.remoteFiles.isEmpty() ? " (none)" : ": " + remoteNames));
 
             final SyncPlan plan = new SyncEngine().buildPlan(localEntries, remoteEntries, state.files, options);
+            result.plannedUpload = plan.count(SyncAction.Type.UPLOAD);
+            result.plannedDownload = plan.count(SyncAction.Type.DOWNLOAD);
+            result.plannedDelete = plan.count(SyncAction.Type.DELETE_LOCAL) + plan.count(SyncAction.Type.DELETE_REMOTE);
+            result.plannedConflict = plan.count(SyncAction.Type.CONFLICT);
+            result.plannedSkip = plan.count(SyncAction.Type.SKIP);
+            log.append("info", "", "plan: upload=" + result.plannedUpload + " download=" + result.plannedDownload
+                    + " delete=" + result.plannedDelete + " conflict=" + result.plannedConflict
+                    + " skip=" + result.plannedSkip);
             final String snapshotDir = options.createSnapshot ? ".markor/snapshots/" + ConflictResolver.timestamp(System.currentTimeMillis()) : null;
 
             for (final SyncAction action : plan.actions) {
@@ -152,6 +185,17 @@ public class SyncManager {
             result.message = error;
             result.errors.add(error);
             log.append("error", "remote=" + buildBaseUrl(settings), error);
+        }
+        // The entries of this run, also shown in the result dialog
+        try {
+            final List<SyncLog.Entry> entries = log.read();
+            final int from = Math.max(0, entries.size() - 30);
+            for (int i = from; i < entries.size(); i++) {
+                final SyncLog.Entry entry = entries.get(i);
+                result.logLines.add(entry.type + " " + entry.path
+                        + (entry.message != null && !entry.message.isEmpty() ? " - " + entry.message : ""));
+            }
+        } catch (Exception ignored) {
         }
         return result;
     }
