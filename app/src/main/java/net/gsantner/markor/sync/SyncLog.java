@@ -54,6 +54,7 @@ public class SyncLog {
         public String message = "";
     }
 
+    private final File _dir;
     private final File _file;
     private final Gson _gson = new GsonBuilder().create();
     private int _lineCount = 0;
@@ -62,6 +63,7 @@ public class SyncLog {
      * @param appDirectory application data directory inside the notebook directory
      */
     public SyncLog(final File appDirectory) {
+        _dir = appDirectory;
         _file = new File(appDirectory, LOG_FILE);
         synchronized (LOCK) {
             migrateLegacy();
@@ -147,10 +149,7 @@ public class SyncLog {
         final List<Entry> entries = new ArrayList<>();
         synchronized (LOCK) {
             entries.addAll(readFile(_file));
-            final File parent = _file.getParentFile();
-            if (parent != null) {
-                entries.addAll(readLegacy(new File(parent, LEGACY_LOG_FILE)));
-            }
+            entries.addAll(readLegacy(new File(_dir, LEGACY_LOG_FILE)));
         }
         // Entries that are only in memory (the file could not be written)
         synchronized (_memory) {
@@ -215,11 +214,7 @@ public class SyncLog {
      */
     private void migrateLegacy() {
         try {
-            final File parent = _file.getParentFile();
-            if (parent == null) {
-                return;
-            }
-            final File legacy = new File(parent, LEGACY_LOG_FILE);
+            final File legacy = new File(_dir, LEGACY_LOG_FILE);
             if (!legacy.exists() || (_file.exists() && _file.length() > 0)) {
                 return;
             }
