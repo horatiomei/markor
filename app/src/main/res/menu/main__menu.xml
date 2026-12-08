@@ -35,5 +35,12 @@
         android:title="@string/sync_log"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_more"
+        android:icon="@drawable/ic_more_horiz_black_24dp"
+        android:orderInCategory="80"
+        android:title="@string/more"
+        app:showAsAction="never" />
+
 </menu>
 

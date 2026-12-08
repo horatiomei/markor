@@ -68,7 +68,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
     private SectionsPagerAdapter _sectionsAdapter;
     private GsFileBrowserFragment _notebook;
     private DocumentEditAndViewFragment _quicknote, _todo;
-    private MoreFragment _more;
     private FloatingActionButton _fab;
 
     private MarkorContextUtils _cu;
@@ -173,7 +172,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
             manager.putFragment(outState, Integer.toString(R.id.nav_notebook), _notebook);
             manager.putFragment(outState, Integer.toString(R.id.nav_quicknote), _quicknote);
             manager.putFragment(outState, Integer.toString(R.id.nav_todo), _todo);
-            manager.putFragment(outState, Integer.toString(R.id.nav_more), _more);
         } catch (NullPointerException | IllegalStateException ignored) {
             Log.d(MainActivity.class.getName(), "Child fragments null in onSaveInstanceState()");
         }
@@ -193,13 +191,11 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
             _notebook = (GsFileBrowserFragment) manager.getFragment(savedInstanceState, Integer.toString(R.id.nav_notebook));
             _quicknote = (DocumentEditAndViewFragment) manager.getFragment(savedInstanceState, Integer.toString(R.id.nav_quicknote));
             _todo = (DocumentEditAndViewFragment) manager.getFragment(savedInstanceState, Integer.toString(R.id.nav_todo));
-            _more = (MoreFragment) manager.getFragment(savedInstanceState, Integer.toString(R.id.nav_more));
 
             if (_sectionsAdapter != null) {
                 _sectionsAdapter.restoreFragment(tabIdToPos(R.id.nav_notebook));
                 _sectionsAdapter.restoreFragment(tabIdToPos(R.id.nav_quicknote));
                 _sectionsAdapter.restoreFragment(tabIdToPos(R.id.nav_todo));
-                _sectionsAdapter.restoreFragment(tabIdToPos(R.id.nav_more));
             }
 
             final NewFileDialog nf = (NewFileDialog) manager.findFragmentByTag(NewFileDialog.FRAGMENT_TAG);
@@ -279,6 +275,9 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         } else if (item.getItemId() == R.id.action_sync_log) {
             SyncUi.showLog(this);
             return true;
+        } else if (item.getItemId() == R.id.action_more) {
+            _cu.animateToActivity(this, MoreActivity.class, false, null);
+            return true;
         }
         return false;
     }
@@ -293,6 +292,17 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
 
         _cu.tintMenuItems(menu, true, _cu.rcolor(this, R.color.dark__primary_text));
         _cu.setSubMenuIconsVisibility(menu, true);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(final Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        final MenuItem moreItem = menu.findItem(R.id.action_more);
+        if (moreItem != null) {
+            // The more page is only offered in the file browser tab
+            moreItem.setVisible(getCurrentPos() == tabIdToPos(R.id.nav_notebook));
+        }
         return true;
     }
 
@@ -455,7 +465,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         if (id == R.id.nav_notebook) return 0;
         if (id == R.id.nav_todo) return 1;
         if (id == R.id.nav_quicknote) return 2;
-        if (id == R.id.nav_more) return 3;
         return 0;
     }
 
@@ -471,7 +480,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         if (pos == 0) return getFileBrowserTitle();
         if (pos == 1) return getString(R.string.todo);
         if (pos == 2) return getString(R.string.quicknote);
-        if (pos == 3) return getString(R.string.more);
         return "";
     }
 
@@ -479,7 +487,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         if (pos == 0) return _notebook;
         if (pos == 1) return _todo;
         if (pos == 2) return _quicknote;
-        if (pos == 3) return _more;
         return null;
     }
 
@@ -517,6 +524,7 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         }
 
         setTitle(getPosTitle(pos));
+        invalidateOptionsMenu();
     }
 
     private GsFileBrowserOptions.Options _filesystemDialogOptions = null;
@@ -582,8 +590,6 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
                 frag = _quicknote = DocumentEditAndViewFragment.newInstance(new Document(_appSettings.getQuickNoteFile()), -1, false);
             } else if (id == R.id.nav_todo) {
                 frag = _todo = DocumentEditAndViewFragment.newInstance(new Document(_appSettings.getTodoFile()), -1, false);
-            } else if (id == R.id.nav_more) {
-                frag = _more = MoreFragment.newInstance();
             } else {
                 frag = _notebook = GsFileBrowserFragment.newInstance();
             }
