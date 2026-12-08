@@ -1379,7 +1379,7 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     }
 
     public int getWebDavTimeoutSeconds() {
-        return getInt(R.string.pref_key__webdav_timeout_seconds, 20);
+        return getInt(R.string.pref_key__webdav_timeout_seconds, 60);
     }
 
     public void setWebDavTimeoutSeconds(final int value) {

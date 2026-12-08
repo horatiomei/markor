@@ -7,6 +7,8 @@
 #########################################################*/
 package net.gsantner.markor.sync;
 
+import android.util.Log;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,6 +19,7 @@ import java.util.Map;
  * Remote storage implementation on top of a WebDAV server
  */
 public class WebDavStorage implements RemoteStorage {
+    public static final String TAG = "WebDavStorage";
     private final WebDavClient _client;
 
     public WebDavStorage(final WebDavClient client) {
@@ -30,8 +33,25 @@ public class WebDavStorage implements RemoteStorage {
     @Override
     public List<SyncEntry> list() throws IOException {
         final Map<String, SyncEntry> entries = new LinkedHashMap<>();
+        // One request for the whole tree is much faster than one request per folder,
+        // but not every server supports it. Fall back to the recursive listing then.
+        try {
+            for (final WebDavClient.DavItem item : _client.list("", "infinity")) {
+                addEntry(item, entries);
+            }
+            return new ArrayList<>(entries.values());
+        } catch (IOException e) {
+            Log.w(TAG, "Depth infinity is not supported, listing folder by folder: " + e.getMessage());
+        }
         collect("", entries);
         return new ArrayList<>(entries.values());
+    }
+
+    private void addEntry(final WebDavClient.DavItem item, final Map<String, SyncEntry> entries) {
+        if (item.path.isEmpty() || item.collection || SyncUtil.isExcluded(item.path)) {
+            return;
+        }
+        entries.put(item.path, new SyncEntry(item.path, item.size, item.lastModified, null, item.etag));
     }
 
     private void collect(final String path, final Map<String, SyncEntry> entries) throws IOException {
@@ -40,9 +60,14 @@ public class WebDavStorage implements RemoteStorage {
                 continue;
             }
             if (item.collection) {
-                collect(item.path, entries);
+                try {
+                    collect(item.path, entries);
+                } catch (IOException e) {
+                    // A single folder that cannot be listed must not abort the whole sync
+                    Log.w(TAG, "Could not list " + item.path + ": " + e.getMessage());
+                }
             } else {
-                entries.put(item.path, new SyncEntry(item.path, item.size, item.lastModified, null, item.etag));
+                addEntry(item, entries);
             }
         }
     }

@@ -33,6 +33,13 @@ public class SyncManager {
     public static final String TAG = "SyncManager";
 
     /**
+     * Callback that reports the progress of a synchronization run
+     */
+    public interface ProgressListener {
+        void onProgress(String message);
+    }
+
+    /**
      * Result of a synchronization run
      */
     public static class Result {
@@ -80,6 +87,15 @@ public class SyncManager {
      * Run a full synchronization
      */
     public static Result sync(final Context context) {
+        return sync(context, null);
+    }
+
+    /**
+     * Run a full synchronization
+     *
+     * @param listener optional callback that is informed about the current step
+     */
+    public static Result sync(final Context context, final ProgressListener listener) {
         final Result result = new Result();
         final AppSettings settings = AppSettings.get(context);
 
@@ -123,8 +139,9 @@ public class SyncManager {
         log.append("start", "", "remote=" + buildBaseUrl(settings));
 
         try {
+            notifyProgress(listener, context.getString(R.string.sync_progress_listing));
             final Map<String, SyncEntry> localEntries = scanLocal(notebook, options);
-            final Map<String, SyncEntry> remoteEntries = scanRemote(remote, state.files);
+            final Map<String, SyncEntry> remoteEntries = scanRemote(remote);
             result.localFileCount = localEntries.size();
             result.remoteFileCount = remoteEntries.size();
             for (final String path : remoteEntries.keySet()) {
@@ -154,11 +171,14 @@ public class SyncManager {
                     + " skip=" + result.plannedSkip);
             final String snapshotDir = options.createSnapshot ? ".markor/snapshots/" + ConflictResolver.timestamp(System.currentTimeMillis()) : null;
 
+            int done = 0;
             for (final SyncAction action : plan.actions) {
+                notifyProgress(listener, context.getString(R.string.sync_progress_files,
+                        ++done, plan.actions.size()));
                 try {
                     execute(action, notebook, remote, state, options, snapshotDir, result, log, settings);
                 } catch (Exception e) {
-                    final String error = e.getMessage() != null ? e.getMessage() : e.toString();
+                    final String error = describeError(context, e);
                     Log.w(TAG, "Sync action failed: " + action, e);
                     result.errors.add(action.path + ": " + error);
                     log.append("error", action.path, error);
@@ -176,7 +196,7 @@ public class SyncManager {
                     : context.getString(R.string.sync_errors, result.errors.size());
             log.append("sync", "", result.summary(context));
         } catch (Throwable e) {
-            String error = e.getMessage() != null ? e.getMessage() : e.toString();
+            String error = describeError(context, e);
             if (error.contains("404")) {
                 error = context.getString(R.string.sync_remote_not_found, buildBaseUrl(settings));
             }
@@ -198,6 +218,29 @@ public class SyncManager {
         } catch (Exception ignored) {
         }
         return result;
+    }
+
+    /**
+     * @return a readable description of an error, timeouts get a hint how to fix them
+     */
+    private static String describeError(final Context context, final Throwable e) {
+        if (e instanceof java.net.SocketTimeoutException) {
+            return context.getString(R.string.sync_timeout);
+        }
+        String message = e.getMessage();
+        if (message == null || message.isEmpty()) {
+            message = e.toString();
+        }
+        return message;
+    }
+
+    private static void notifyProgress(final ProgressListener listener, final String message) {
+        if (listener != null && message != null) {
+            try {
+                listener.onProgress(message);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     /**
@@ -608,25 +651,14 @@ public class SyncManager {
      * entity tag the hash of the last synchronization is reused as long as size and
      * modification time did not change, so that only changed files have to be downloaded.
      */
-    public static Map<String, SyncEntry> scanRemote(final WebDavStorage remote,
-                                                      final Map<String, SyncStateEntry> state) throws IOException {
+    public static Map<String, SyncEntry> scanRemote(final RemoteStorage remote) throws IOException {
         final Map<String, SyncEntry> entries = new LinkedHashMap<>();
         for (final SyncEntry entry : remote.list()) {
-            if (entry.etag != null && !entry.etag.isEmpty()) {
-                entries.put(entry.path, entry);
-                continue;
-            }
-            final SyncStateEntry previous = state != null ? state.get(entry.path) : null;
-            if (previous != null && previous.remoteHash != null && !previous.remoteHash.isEmpty()
-                    && previous.remoteSize == entry.size && previous.remoteLastModified == entry.lastModified) {
-                // Remote file did not change since the last synchronization - reuse known hash
-                entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
-                        previous.remoteHash, entry.etag));
-                continue;
-            }
-            final byte[] data = remote.read(entry.path);
-            entries.put(entry.path, new SyncEntry(entry.path, entry.size, entry.lastModified,
-                    data != null ? SyncUtil.sha256(data) : null, entry.etag));
+            // The content is deliberately not downloaded here just to calculate its hash.
+            // Size, modification time and entity tag are enough to detect changes, and
+            // downloading every file twice made the first synchronization time out on
+            // slow connections.
+            entries.put(entry.path, entry);
         }
         return entries;
     }

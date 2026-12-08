@@ -549,6 +549,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_plan_counts">计划：上传 %1$d、下载 %2$d、删除 %3$d、冲突 %4$d、跳过 %5$d</string>
     <string name="sync_remote_files">远端文件：</string>
     <string name="sync_log_lines">日志：</string>
+    <string name="sync_progress_listing">正在读取远端文件列表…</string>
+    <string name="sync_progress_files">正在同步文件 %1$d/%2$d…</string>
+    <string name="sync_timeout">服务器未在限定时间内响应。可在同步设置中调大超时时间，并检查网络连接。</string>
     <string name="sync_done">完成</string>
     <string name="sync_errors">%1$d 个错误</string>
     <string name="sync_log_empty">还没有同步记录</string>

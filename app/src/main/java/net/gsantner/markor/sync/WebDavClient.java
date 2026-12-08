@@ -31,6 +31,8 @@ public class WebDavClient {
     public static final String TAG = "WebDavClient";
     /** HTTP status code for "method not allowed" (not defined in HttpURLConnection) */
     public static final int HTTP_METHOD_NOT_ALLOWED = 405;
+    /** Timeout for the transfer of a file, bigger than the timeout of the short requests */
+    public static final int TRANSFER_TIMEOUT_MS = 180 * 1000;
 
     /**
      * A single resource of the remote storage
@@ -125,12 +127,21 @@ public class WebDavClient {
      * List the direct children of a collection
      */
     public List<DavItem> list(final String path) throws IOException {
+        return list(path, "1");
+    }
+
+    /**
+     * List a collection.
+     *
+     * @param depth "1" for the direct children, "infinity" for the whole tree
+     */
+    public List<DavItem> list(final String path, final String depth) throws IOException {
         final List<DavItem> items = new ArrayList<>();
         IOException lastError = null;
         // Some servers only accept collections with a trailing slash, others without
         for (final String url : urlVariants(path)) {
             final HttpURLConnection con = openConnection(url, "PROPFIND");
-            con.setRequestProperty("Depth", "1");
+            con.setRequestProperty("Depth", depth);
             con.setDoOutput(true);
             writeBody(con, propfindBody());
             final int code = con.getResponseCode();
@@ -165,7 +176,7 @@ public class WebDavClient {
     }
 
     public byte[] get(final String path) throws IOException {
-        final HttpURLConnection con = openConnection(urlOf(path), "GET");
+        final HttpURLConnection con = openTransferConnection(urlOf(path), "GET");
         final int code = con.getResponseCode();
         if (code == HttpURLConnection.HTTP_NOT_FOUND) {
             con.disconnect();
@@ -190,7 +201,7 @@ public class WebDavClient {
     }
 
     public void put(final String path, final byte[] data, final String ifMatchEtag) throws IOException {
-        final HttpURLConnection con = openConnection(urlOf(path), "PUT");
+        final HttpURLConnection con = openTransferConnection(urlOf(path), "PUT");
         con.setDoOutput(true);
         con.setRequestProperty("Content-Type", "application/octet-stream");
         if (ifMatchEtag != null && !ifMatchEtag.isEmpty()) {
@@ -278,6 +289,20 @@ public class WebDavClient {
         setRequestMethod(con, method);
         con.setConnectTimeout(_timeoutMs);
         con.setReadTimeout(_timeoutMs);
+        con.setRequestProperty("Authorization", _authorization);
+        con.setRequestProperty("User-Agent", "Markor-Sync");
+        return con;
+    }
+
+    /**
+     * Open a connection for the transfer of a file. Transfers of bigger files need
+     * more time than the short requests of the directory listing.
+     */
+    private HttpURLConnection openTransferConnection(final String url, final String method) throws IOException {
+        final HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        setRequestMethod(con, method);
+        con.setConnectTimeout(_timeoutMs);
+        con.setReadTimeout(Math.max(_timeoutMs, TRANSFER_TIMEOUT_MS));
         con.setRequestProperty("Authorization", _authorization);
         con.setRequestProperty("User-Agent", "Markor-Sync");
         return con;

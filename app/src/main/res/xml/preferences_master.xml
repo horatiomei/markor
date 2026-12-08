@@ -302,7 +302,7 @@
                 android:title="@string/webdav_remote_directory" />
 
             <androidx.preference.EditTextPreference
-                android:defaultValue="20"
+                android:defaultValue="60"
                 android:dialogMessage="@string/webdav_timeout_seconds"
                 android:icon="@drawable/ic_open_in_browser_black_24dp"
                 android:key="@string/pref_key__webdav_timeout_seconds"

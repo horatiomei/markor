@@ -77,6 +77,8 @@ public class SyncStateEntry {
         if (remoteEtag != null && !remoteEtag.isEmpty() && entry.etag != null) {
             return !remoteEtag.equals(entry.etag);
         }
-        return remoteSize != entry.size;
+        // Without a hash the size and the modification time are used to detect changes
+        return remoteSize != entry.size
+                || (remoteLastModified > 0 && entry.lastModified > 0 && remoteLastModified != entry.lastModified);
     }
 }

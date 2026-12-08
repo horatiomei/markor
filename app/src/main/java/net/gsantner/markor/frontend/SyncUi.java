@@ -42,7 +42,12 @@ public class SyncUi {
         new Thread(() -> {
             SyncManager.Result result;
             try {
-                result = SyncManager.sync(activity);
+                result = SyncManager.sync(activity, message -> activity.runOnUiThread(() -> {
+                    try {
+                        progress.setMessage(message);
+                    } catch (Exception ignored) {
+                    }
+                }));
             } catch (Throwable e) {
                 // Never leave the user without a result
                 result = new SyncManager.Result();

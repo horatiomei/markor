@@ -578,6 +578,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_plan_counts">Planned: %1$d upload, %2$d download, %3$d delete, %4$d conflict, %5$d skip</string>
     <string name="sync_remote_files">Files on the remote:</string>
     <string name="sync_log_lines">Log:</string>
+    <string name="sync_progress_listing">Reading the remote file list...</string>
+    <string name="sync_progress_files">Synchronizing files %1$d/%2$d...</string>
+    <string name="sync_timeout">The server did not respond in time. Increase the timeout in the sync settings and check the connection.</string>
     <string name="sync_done">Done</string>
     <string name="sync_errors">%1$d error(s)</string>
     <string name="sync_log_empty">No synchronization has been run yet</string>
