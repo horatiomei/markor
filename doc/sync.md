@@ -126,7 +126,8 @@ PROPFIND / GET / PUT / DELETE / MKCOL / MOVE 与 Basic 认证。
 - 设备名默认取设备型号（`Build.MANUFACTURER + Build.MODEL`），可在
   **设置 → 同步 → 设备名称** 中自定义（例如“工作手机”“平板”）。
 - 来源信息同时写在两处：
-  - **本地**：同步状态文件 `.markor/sync/state.json`
+  - **本地**：同步状态文件（应用内部存储 `markor-sync/sync/state.json`，不随笔记本移动，
+    旧版本存放在 `.markor/sync/state.json` 的会自动迁移）
   - **远端**：sidecar 元数据 `.markor/meta/<文件路径>.json`（几百字节，随内容一起传递，
     使其它设备能显示“此文件由某设备在某时刻修改”）。`.markor/meta/` 本身不作为笔记内容同步。
 

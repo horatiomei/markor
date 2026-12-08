@@ -541,6 +541,13 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_disabled">同步未启用</string>
     <string name="sync_not_configured">尚未配置 WebDAV</string>
     <string name="sync_enable_hint">请先在「设置」中启用同步</string>
+    <string name="sync_notebook_not_writable">笔记本目录不可写（%1$s），请在系统设置中授予「所有文件访问权限」</string>
+    <string name="sync_remote_not_found">远端目录不存在（%1$s），请检查设置里的「服务器地址」和「远端目录」</string>
+    <string name="sync_log_location">日志文件：%1$s</string>
+    <string name="sync_log_entries">共 %1$d 条记录</string>
+    <string name="sync_file_counts">本地 %1$d 个文件 / 远端 %2$d 个文件</string>
+    <string name="sync_done">完成</string>
+    <string name="sync_errors">%1$d 个错误</string>
     <string name="sync_log_empty">还没有同步记录</string>
 
     <!-- 备份 -->

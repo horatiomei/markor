@@ -39,20 +39,30 @@ public class SyncUi {
                 .setCancelable(false)
                 .show();
         new Thread(() -> {
-            final SyncManager.Result result = SyncManager.sync(activity);
+            SyncManager.Result result;
+            try {
+                result = SyncManager.sync(activity);
+            } catch (Throwable e) {
+                // Never leave the user without a result
+                result = new SyncManager.Result();
+                result.success = false;
+                result.message = e.getMessage() != null ? e.getMessage() : e.toString();
+                result.errors.add(result.message);
+            }
+            final SyncManager.Result syncResult = result;
             activity.runOnUiThread(() -> {
                 try {
                     progress.dismiss();
                 } catch (Exception ignored) {
                 }
-                showResult(activity, result);
+                showResult(activity, syncResult);
             });
         }).start();
     }
 
     public static void showResult(final Activity activity, final SyncManager.Result result) {
         final StringBuilder message = new StringBuilder();
-        message.append(result.summary());
+        message.append(result.summary(activity));
         if (!result.conflictPaths.isEmpty()) {
             message.append("\n\n").append(activity.getString(R.string.sync_conflict_policy)).append(":");
             for (final String path : result.conflictPaths) {
@@ -80,9 +90,13 @@ public class SyncUi {
      * Show the log of the last synchronization runs
      */
     public static void showLog(final Activity activity) {
-        final AppSettings settings = AppSettings.get(activity);
-        final List<SyncLog.Entry> entries = new SyncLog(settings.getAppDirectory()).read();
+        final SyncLog log = new SyncLog(SyncLog.directoryFor(activity));
+        final List<SyncLog.Entry> entries = log.read();
         final StringBuilder text = new StringBuilder();
+        text.append(activity.getString(R.string.sync_log_location, log.getFile().getAbsolutePath()))
+                .append("\n")
+                .append(activity.getString(R.string.sync_log_entries, entries.size()))
+                .append("\n\n");
         if (entries.isEmpty()) {
             text.append(activity.getString(R.string.sync_log_empty));
         } else {

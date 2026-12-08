@@ -570,6 +570,13 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_disabled">Synchronization is disabled</string>
     <string name="sync_not_configured">WebDAV is not configured</string>
     <string name="sync_enable_hint">Please enable synchronization in the settings first</string>
+    <string name="sync_notebook_not_writable">The notebook directory is not writable (%1$s). Please grant the "All files access" permission in the system settings</string>
+    <string name="sync_remote_not_found">Remote folder not found (%1$s). Please check the server address and the remote folder in the settings</string>
+    <string name="sync_log_location">Log file: %1$s</string>
+    <string name="sync_log_entries">%1$d entries</string>
+    <string name="sync_file_counts">Local %1$d files / remote %2$d files</string>
+    <string name="sync_done">Done</string>
+    <string name="sync_errors">%1$d error(s)</string>
     <string name="sync_log_empty">No synchronization has been run yet</string>
 
     <!-- Backup -->

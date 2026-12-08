@@ -155,7 +155,7 @@ public class FileInfoDialog extends DialogFragment {
             return;
         }
         final String relative = SyncUtil.relativePath(notebook, file);
-        final SyncStateStore.State state = new SyncStateStore(settings.getAppDirectory()).load();
+        final SyncStateStore.State state = SyncManager.loadState(getContext(), settings);
         final SyncStateEntry entry = state.files.get(relative);
         final String writer = entry != null && entry.localWriter != null && !entry.localWriter.isEmpty()
                 ? entry.localWriter : getString(R.string.unknown_device);

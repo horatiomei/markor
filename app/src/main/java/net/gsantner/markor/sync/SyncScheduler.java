@@ -59,7 +59,7 @@ public class SyncScheduler {
             if (!settings.isSyncEnabled() || !settings.isSyncAutoEnabled() || !settings.isWebDavConfigured()) {
                 return;
             }
-            final SyncStateStore.State state = new SyncStateStore(settings.getAppDirectory()).load();
+            final SyncStateStore.State state = SyncManager.loadState(appContext, settings);
             final long interval = Math.max(15, settings.getSyncIntervalMinutes()) * 60 * 1000L;
             if (System.currentTimeMillis() - state.lastSyncMillis >= interval) {
                 SyncManager.sync(appContext);
@@ -83,7 +83,7 @@ public class SyncScheduler {
             if (!settings.isSyncEnabled() || !settings.isSyncAutoEnabled() || !settings.isWebDavConfigured()) {
                 return;
             }
-            final SyncStateStore.State state = new SyncStateStore(settings.getAppDirectory()).load();
+            final SyncStateStore.State state = SyncManager.loadState(appContext, settings);
             if (System.currentTimeMillis() - state.lastSyncMillis < SAVE_SYNC_DEBOUNCE_MS) {
                 return;
             }

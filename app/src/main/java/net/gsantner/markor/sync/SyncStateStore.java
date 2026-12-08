@@ -12,6 +12,8 @@ import com.google.gson.GsonBuilder;
 
 import net.gsantner.opoc.util.GsFileUtils;
 
+import android.content.Context;
+
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -21,6 +23,8 @@ import java.util.Map;
  */
 public class SyncStateStore {
     public static final String STATE_FILE = "sync/state.json";
+    /** Directory of the state inside the internal app storage (always writable) */
+    public static final String STATE_DIRECTORY = "markor-sync";
 
     public static class State {
         public int version = 1;
@@ -34,6 +38,14 @@ public class SyncStateStore {
 
     public SyncStateStore(final File appDirectory) {
         _file = new File(appDirectory, STATE_FILE);
+    }
+
+    /**
+     * @return the directory of the state in the internal app storage. It is used instead of the
+     * notebook directory so that the baseline is available even when the notebook is not accessible.
+     */
+    public static File directoryFor(final Context context) {
+        return new File(context.getFilesDir(), STATE_DIRECTORY);
     }
 
     public State load() {

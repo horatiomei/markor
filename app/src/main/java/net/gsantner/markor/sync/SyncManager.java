@@ -44,15 +44,23 @@ public class SyncManager {
         public int deletedRemote = 0;
         public int conflicts = 0;
         public int skipped = 0;
+        public int localFileCount = 0;
+        public int remoteFileCount = 0;
         public final List<String> conflictPaths = new ArrayList<>();
         public final List<String> errors = new ArrayList<>();
 
-        public String summary() {
-            if (!success) {
-                return message;
+        public String summary(final Context context) {
+            final StringBuilder sb = new StringBuilder();
+            if (success) {
+                sb.append("↑").append(uploaded).append(" ↓").append(downloaded)
+                        .append(" ✕").append(deletedLocal + deletedRemote)
+                        .append(" ⚠").append(conflicts);
             }
-            return "↑" + uploaded + " ↓" + downloaded + " ✕" + (deletedLocal + deletedRemote)
-                    + " ⚠" + conflicts + " (" + message + ")";
+            sb.append("\n").append(context.getString(R.string.sync_file_counts, localFileCount, remoteFileCount));
+            if (message != null && !message.isEmpty()) {
+                sb.append("\n").append(message);
+            }
+            return sb.toString();
         }
     }
 
@@ -63,8 +71,7 @@ public class SyncManager {
         final Result result = new Result();
         final AppSettings settings = AppSettings.get(context);
 
-        final File appDir = settings.getAppDirectory();
-        final SyncLog log = new SyncLog(appDir);
+        final SyncLog log = new SyncLog(SyncLog.directoryFor(context));
 
         if (!settings.isWebDavConfigured()) {
             result.message = context.getString(R.string.sync_not_configured);
@@ -78,8 +85,13 @@ public class SyncManager {
         }
 
         final File notebook = settings.getNotebookDirectory();
-        final SyncStateStore store = new SyncStateStore(appDir);
-        final SyncStateStore.State state = store.load();
+        if (!isWritable(notebook)) {
+            result.message = context.getString(R.string.sync_notebook_not_writable, notebook.getAbsolutePath());
+            log.append("error", "", result.message);
+            return result;
+        }
+        final SyncStateStore store = new SyncStateStore(SyncStateStore.directoryFor(context));
+        final SyncStateStore.State state = loadState(context, settings);
         if (state.deviceId == null || state.deviceId.isEmpty()) {
             state.deviceId = settings.getSyncDeviceId();
         }
@@ -101,6 +113,10 @@ public class SyncManager {
         try {
             final Map<String, SyncEntry> localEntries = scanLocal(notebook, options);
             final Map<String, SyncEntry> remoteEntries = scanRemote(remote, state.files);
+            result.localFileCount = localEntries.size();
+            result.remoteFileCount = remoteEntries.size();
+            log.append("info", "", "local files: " + result.localFileCount
+                    + ", remote files: " + result.remoteFileCount);
 
             final SyncPlan plan = new SyncEngine().buildPlan(localEntries, remoteEntries, state.files, options);
             final String snapshotDir = options.createSnapshot ? ".markor/snapshots/" + ConflictResolver.timestamp(System.currentTimeMillis()) : null;
@@ -122,10 +138,15 @@ public class SyncManager {
             store.save(state);
 
             result.success = result.errors.isEmpty();
-            result.message = result.success ? "done" : (result.errors.size() + " error(s)");
-            log.append("sync", "", result.summary());
-        } catch (Exception e) {
-            final String error = e.getMessage() != null ? e.getMessage() : e.toString();
+            result.message = result.success
+                    ? context.getString(R.string.sync_done)
+                    : context.getString(R.string.sync_errors, result.errors.size());
+            log.append("sync", "", result.summary(context));
+        } catch (Throwable e) {
+            String error = e.getMessage() != null ? e.getMessage() : e.toString();
+            if (error.contains("404")) {
+                error = context.getString(R.string.sync_remote_not_found, buildBaseUrl(settings));
+            }
             Log.w(TAG, "Synchronization failed", e);
             result.success = false;
             result.message = error;
@@ -133,6 +154,44 @@ public class SyncManager {
             log.append("error", "remote=" + buildBaseUrl(settings), error);
         }
         return result;
+    }
+
+    /**
+     * Check that the notebook directory can really be written to. File.canWrite() is not
+     * reliable on Android with scoped storage, so a small test file is written instead.
+     */
+    public static boolean isWritable(final File directory) {
+        try {
+            if (!directory.exists() && !directory.mkdirs()) {
+                return false;
+            }
+            final File test = new File(directory, ".markor-write-test");
+            SyncUtil.writeFile(test, new byte[0]);
+            //noinspection ResultOfMethodCallIgnored
+            test.delete();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Load the synchronization baseline. Older versions stored it inside the notebook
+     * directory, that file is taken over if it exists.
+     */
+    public static SyncStateStore.State loadState(final Context context, final AppSettings settings) {
+        final SyncStateStore.State state = new SyncStateStore(SyncStateStore.directoryFor(context)).load();
+        if (state.files.isEmpty()) {
+            final SyncStateStore.State legacy = new SyncStateStore(settings.getAppDirectory()).load();
+            if (!legacy.files.isEmpty()) {
+                if (state.deviceId == null || state.deviceId.isEmpty()) {
+                    state.deviceId = legacy.deviceId;
+                }
+                legacy.deviceId = state.deviceId;
+                return legacy;
+            }
+        }
+        return state;
     }
 
     /**
