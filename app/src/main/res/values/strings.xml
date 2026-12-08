@@ -567,6 +567,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_running">Synchronizing...</string>
     <string name="sync_result_title">Synchronization result</string>
     <string name="sync_log">Synchronization log</string>
+    <string name="sync_disabled">Synchronization is disabled</string>
+    <string name="sync_not_configured">WebDAV is not configured</string>
+    <string name="sync_enable_hint">Please enable synchronization in the settings first</string>
     <string name="sync_log_empty">No synchronization has been run yet</string>
 
     <!-- Backup -->

@@ -65,6 +65,10 @@ public class SyncUi {
                 message.append("• ").append(error).append("\n");
             }
         }
+        if (activity.getString(R.string.sync_disabled).equals(result.message)
+                || activity.getString(R.string.sync_not_configured).equals(result.message)) {
+            message.append("\n").append(activity.getString(R.string.sync_enable_hint));
+        }
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.sync_result_title)
                 .setMessage(message.toString())

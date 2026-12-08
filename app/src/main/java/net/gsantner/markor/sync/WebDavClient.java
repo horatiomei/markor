@@ -131,21 +131,42 @@ public class WebDavClient {
      */
     public List<DavItem> list(final String path) throws IOException {
         final List<DavItem> items = new ArrayList<>();
-        final HttpURLConnection con = openConnection(urlOf(path), "PROPFIND");
-        con.setRequestProperty("Depth", "1");
-        con.setDoOutput(true);
-        writeBody(con, propfindBody());
-        final int code = con.getResponseCode();
-        final String body = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
-        con.disconnect();
-        if (code == HttpURLConnection.HTTP_UNAUTHORIZED || code == 403) {
-            throw new IOException("Authentication failed (HTTP " + code + ")");
+        IOException lastError = null;
+        // Some servers only accept collections with a trailing slash, others without
+        for (final String url : urlVariants(path)) {
+            final HttpURLConnection con = openConnection(url, "PROPFIND");
+            con.setRequestProperty("Depth", "1");
+            con.setDoOutput(true);
+            writeBody(con, propfindBody());
+            final int code = con.getResponseCode();
+            final String body = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
+            con.disconnect();
+            if (code < 400) {
+                parseMultiStatus(body, items);
+                return items;
+            }
+            if (code == HttpURLConnection.HTTP_UNAUTHORIZED || code == 403) {
+                throw new IOException("Authentication failed (HTTP " + code + ")");
+            }
+            lastError = new IOException("Server error (HTTP " + code + "): " + body);
+            if (code != HttpURLConnection.HTTP_NOT_FOUND && code != HttpURLConnection.HTTP_BAD_METHOD) {
+                break; // No point in trying the other url variant
+            }
         }
-        if (code >= 400) {
-            throw new IOException("Server error (HTTP " + code + "): " + body);
+        throw lastError != null ? lastError : new IOException("Could not list " + path);
+    }
+
+    /**
+     * @return the possible urls of a collection, with and without trailing slash
+     */
+    private List<String> urlVariants(final String path) {
+        final List<String> variants = new ArrayList<>();
+        final String url = urlOf(path);
+        variants.add(url);
+        if (!url.endsWith("/")) {
+            variants.add(url + "/");
         }
-        parseMultiStatus(body, items);
-        return items;
+        return variants;
     }
 
     public byte[] get(final String path) throws IOException {

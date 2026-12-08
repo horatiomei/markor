@@ -82,6 +82,10 @@ public class SyncEngine {
                     plan.add(new SyncAction(SyncAction.Type.DOWNLOAD, path, "changed on remote", localEntry, remoteEntry));
                 } else if (localEntry.hasSameContent(remoteEntry)) {
                     plan.add(new SyncAction(SyncAction.Type.SKIP, path, "both sides have the same content", localEntry, remoteEntry));
+                } else if (stateEntry == null && localEntry.size <= 0 && remoteEntry.size > 0) {
+                    // First synchronization on this device: an empty local file carries no user content,
+                    // so the version that is already on the remote is taken over
+                    plan.add(new SyncAction(SyncAction.Type.DOWNLOAD, path, "first sync, local file is empty", localEntry, remoteEntry));
                 } else {
                     plan.add(new SyncAction(SyncAction.Type.CONFLICT, path, "changed on both sides", localEntry, remoteEntry));
                 }

@@ -240,4 +240,45 @@ public class SyncEngineTest {
         assertThat(plan.count(SyncAction.Type.UPLOAD)).isEqualTo(1);
         assertThat(plan.count(SyncAction.Type.DELETE_LOCAL)).isZero();
     }
+
+    @Test
+    public void firstSyncTakesRemoteVersionWhenLocalFileIsEmpty() {
+        // Fresh installation: the app created an empty file, the remote already has content
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "", 0)),
+                map(entry("a.md", "h1", 10)),
+                stateMap(),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.DOWNLOAD)).isEqualTo(1);
+        assertThat(plan.count(SyncAction.Type.CONFLICT)).isZero();
+        assertThat(plan.count(SyncAction.Type.UPLOAD)).isZero();
+    }
+
+    @Test
+    public void firstSyncWithDifferentNonEmptyFilesIsAConflict() {
+        // Both sides have content but there is no baseline - nothing may get lost
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "h2", 11)),
+                map(entry("a.md", "h1", 10)),
+                stateMap(),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.CONFLICT)).isEqualTo(1);
+        assertThat(plan.count(SyncAction.Type.DOWNLOAD)).isZero();
+        assertThat(plan.count(SyncAction.Type.UPLOAD)).isZero();
+    }
+
+    @Test
+    public void emptyLocalFileIsNotOverwrittenByRemoteAfterSync() {
+        // With a baseline the normal rules apply - an empty local file is a local change
+        final SyncPlan plan = _engine.buildPlan(
+                map(entry("a.md", "", 0)),
+                map(entry("a.md", "h1", 10)),
+                stateMap(state("a.md", "h1", 10)),
+                new SyncOptions());
+
+        assertThat(plan.count(SyncAction.Type.UPLOAD)).isEqualTo(1);
+        assertThat(plan.count(SyncAction.Type.DOWNLOAD)).isZero();
+    }
 }

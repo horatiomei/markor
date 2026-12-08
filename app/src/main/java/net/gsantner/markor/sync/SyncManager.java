@@ -10,6 +10,7 @@ package net.gsantner.markor.sync;
 import android.content.Context;
 import android.util.Log;
 
+import net.gsantner.markor.R;
 import net.gsantner.markor.model.AppSettings;
 
 import java.io.File;
@@ -62,18 +63,21 @@ public class SyncManager {
         final Result result = new Result();
         final AppSettings settings = AppSettings.get(context);
 
+        final File appDir = settings.getAppDirectory();
+        final SyncLog log = new SyncLog(appDir);
+
         if (!settings.isWebDavConfigured()) {
-            result.message = "WebDAV is not configured";
+            result.message = context.getString(R.string.sync_not_configured);
+            log.append("skip", "", result.message);
             return result;
         }
         if (!settings.isSyncEnabled()) {
-            result.message = "Synchronization is disabled";
+            result.message = context.getString(R.string.sync_disabled);
+            log.append("skip", "", result.message);
             return result;
         }
 
         final File notebook = settings.getNotebookDirectory();
-        final File appDir = settings.getAppDirectory();
-        final SyncLog log = new SyncLog(appDir);
         final SyncStateStore store = new SyncStateStore(appDir);
         final SyncStateStore.State state = store.load();
         if (state.deviceId == null || state.deviceId.isEmpty()) {
@@ -92,6 +96,7 @@ public class SyncManager {
                 settings.getWebDavPassword(),
                 settings.getWebDavTimeoutSeconds() * 1000);
         final WebDavStorage remote = new WebDavStorage(client);
+        log.append("start", "", "remote=" + buildBaseUrl(settings));
 
         try {
             final Map<String, SyncEntry> localEntries = scanLocal(notebook, options);
@@ -125,7 +130,7 @@ public class SyncManager {
             result.success = false;
             result.message = error;
             result.errors.add(error);
-            log.append("error", "", error);
+            log.append("error", "remote=" + buildBaseUrl(settings), error);
         }
         return result;
     }
@@ -183,6 +188,9 @@ public class SyncManager {
             case DOWNLOAD: {
                 final byte[] data = remote.read(action.path);
                 if (data == null) {
+                    final String error = "not found on remote";
+                    result.errors.add(action.path + ": " + error);
+                    log.append("error", action.path, error);
                     return;
                 }
                 final File file = new File(notebook, action.path);

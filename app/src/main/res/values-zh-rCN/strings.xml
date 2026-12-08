@@ -538,6 +538,9 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_running">正在同步…</string>
     <string name="sync_result_title">同步结果</string>
     <string name="sync_log">同步日志</string>
+    <string name="sync_disabled">同步未启用</string>
+    <string name="sync_not_configured">尚未配置 WebDAV</string>
+    <string name="sync_enable_hint">请先在「设置」中启用同步</string>
     <string name="sync_log_empty">还没有同步记录</string>
 
     <!-- 备份 -->
