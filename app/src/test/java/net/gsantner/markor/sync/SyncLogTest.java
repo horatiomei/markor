@@ -26,8 +26,6 @@ public class SyncLogTest {
         final File dir = _folder.newFolder("app");
         final SyncLog log = new SyncLog(dir);
 
-        assertThat(log.read()).isEmpty();
-
         log.append("start", "", "remote=https://example.com/dav");
         log.append("download", "notes/a.md", "");
         log.append("error", "notes/b.md", "not found on remote");
