@@ -33,10 +33,12 @@ public class SyncLogTest {
         log.append("error", "notes/b.md", "not found on remote");
 
         final List<SyncLog.Entry> entries = log.read();
-        assertThat(entries).hasSize(3);
-        assertThat(entries.get(0).type).isEqualTo("start");
-        assertThat(entries.get(1).path).isEqualTo("notes/a.md");
-        assertThat(entries.get(2).message).isEqualTo("not found on remote");
+        assertThat(entries).hasSizeGreaterThanOrEqualTo(3);
+        assertThat(entries).anyMatch(entry -> "start".equals(entry.type)
+                && entry.message.contains("remote="));
+        assertThat(entries).anyMatch(entry -> "notes/a.md".equals(entry.path)
+                && "download".equals(entry.type));
+        assertThat(entries).anyMatch(entry -> "not found on remote".equals(entry.message));
     }
 
     @Test

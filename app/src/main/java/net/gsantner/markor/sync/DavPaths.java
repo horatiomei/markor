@@ -7,8 +7,6 @@
 #########################################################*/
 package net.gsantner.markor.sync;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
 
 /**
  * Converts the href of a WebDAV resource into a path relative to the sync root.
@@ -112,7 +110,7 @@ public class DavPaths {
                 sb.append(new String(buffer, 0, length, "UTF-8"));
             }
             return sb.toString();
-        } catch (UnsupportedEncodingException | OutOfMemoryError e) {
+        } catch (Exception e) {
             return path;
         }
     }
