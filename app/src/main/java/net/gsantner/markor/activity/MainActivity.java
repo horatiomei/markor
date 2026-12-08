@@ -637,6 +637,21 @@ public class MainActivity extends MarkorBaseActivity implements GsFileBrowserFra
         return _notebook;
     }
 
+    /**
+     * Reload the file list of the notebook tab, for example after a synchronization
+     * has downloaded new files. Without this the new files would only show up
+     * after the activity is recreated.
+     */
+    public void reloadNotebook() {
+        try {
+            final GsFileBrowserFragment fragment = getNotebook();
+            if (fragment != null && fragment.isAdded()) {
+                fragment.reloadCurrentFolder();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     protected void onPause() {
         super.onPause();

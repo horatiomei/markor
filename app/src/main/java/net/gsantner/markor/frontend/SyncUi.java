@@ -15,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import net.gsantner.markor.R;
+import net.gsantner.markor.activity.MainActivity;
 import net.gsantner.markor.model.AppSettings;
 import net.gsantner.markor.sync.SyncLog;
 import net.gsantner.markor.sync.SyncManager;
@@ -55,50 +56,48 @@ public class SyncUi {
                     progress.dismiss();
                 } catch (Exception ignored) {
                 }
+                // Show the files that were just downloaded right away
+                refreshNotebook(activity);
                 showResult(activity, syncResult);
             });
         }).start();
     }
 
+    /**
+     * Show a short summary of the run. The full details are in the synchronization log.
+     */
     public static void showResult(final Activity activity, final SyncManager.Result result) {
         final StringBuilder message = new StringBuilder();
-        message.append(result.summary(activity));
-        if (!result.conflictPaths.isEmpty()) {
-            message.append("\n\n").append(activity.getString(R.string.sync_conflict_policy)).append(":");
-            for (final String path : result.conflictPaths) {
-                message.append("\n• ").append(path);
-            }
-        }
+        message.append("↑").append(result.uploaded)
+                .append(" ↓").append(result.downloaded)
+                .append(" ✕").append(result.deletedLocal + result.deletedRemote)
+                .append(" ⚠").append(result.conflicts);
         if (!result.errors.isEmpty()) {
-            message.append("\n\n");
-            for (final String error : result.errors) {
-                message.append("• ").append(error).append("\n");
+            message.append("  ").append(activity.getString(R.string.sync_errors, result.errors.size()));
+            final String first = result.errors.get(0);
+            if (first != null && !first.isEmpty()) {
+                message.append(": ").append(first.length() > 40 ? first.substring(0, 40) + "…" : first);
             }
-        }
-        if (activity.getString(R.string.sync_disabled).equals(result.message)
+        } else if (activity.getString(R.string.sync_disabled).equals(result.message)
                 || activity.getString(R.string.sync_not_configured).equals(result.message)) {
+            message.append("  ").append(result.message);
             message.append("\n").append(activity.getString(R.string.sync_enable_hint));
+        } else if (!result.success && result.message != null && !result.message.isEmpty()) {
+            message.append("  ").append(result.message);
         }
-        if (!result.remoteFiles.isEmpty()) {
-            message.append("\n\n").append(activity.getString(R.string.sync_remote_files));
-            for (int i = 0; i < Math.min(20, result.remoteFiles.size()); i++) {
-                message.append("\n• ").append(result.remoteFiles.get(i));
+        Toast.makeText(activity, message.toString(), Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Reload the file list of the notebook tab after a synchronization
+     */
+    private static void refreshNotebook(final Activity activity) {
+        try {
+            if (activity instanceof MainActivity) {
+                ((MainActivity) activity).reloadNotebook();
             }
-            if (result.remoteFiles.size() > 20) {
-                message.append("\n… ").append(result.remoteFiles.size() - 20).append(" more");
-            }
+        } catch (Exception ignored) {
         }
-        if (!result.logLines.isEmpty()) {
-            message.append("\n\n").append(activity.getString(R.string.sync_log_lines));
-            for (final String line : result.logLines) {
-                message.append("\n").append(line);
-            }
-        }
-        new AlertDialog.Builder(activity)
-                .setTitle(R.string.sync_result_title)
-                .setMessage(message.toString())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     /**
