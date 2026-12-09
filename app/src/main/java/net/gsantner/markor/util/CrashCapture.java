@@ -26,6 +26,8 @@ import java.util.Locale;
  */
 public final class CrashCapture {
     public static final String CRASH_FILE = "crash.txt";
+    /** Maximum size of the crash file, so that it cannot grow endlessly */
+    public static final int MAX_CRASH_FILE_SIZE = 64 * 1024;
 
     private CrashCapture() {
     }
@@ -75,9 +77,20 @@ public final class CrashCapture {
             text.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
             text.append("  thread=").append(thread.getName()).append("\n");
             throwable.printStackTrace(new PrintWriter(text));
+            text.append("\n\n");
             final File file = new File(SyncLog.directoryFor(_context), CRASH_FILE);
             file.getParentFile().mkdirs();
-            SyncUtil.writeFile(file, text.toString().getBytes("UTF-8"));
+            // Keep the previous crashes, the newest one first. Only one crash
+            // was kept before, which made diagnosing a series of crashes hard.
+            String combined = text.toString();
+            try {
+                combined += new String(SyncUtil.readFile(file), "UTF-8");
+            } catch (Exception ignored) {
+            }
+            if (combined.length() > MAX_CRASH_FILE_SIZE) {
+                combined = combined.substring(0, MAX_CRASH_FILE_SIZE);
+            }
+            SyncUtil.writeFile(file, combined.getBytes("UTF-8"));
         }
     }
 }

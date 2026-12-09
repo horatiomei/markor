@@ -32,6 +32,7 @@ import net.gsantner.markor.format.FormatRegistry;
 import net.gsantner.markor.util.MarkorContextUtils;
 import net.gsantner.markor.sync.SyncHistory;
 import net.gsantner.markor.sync.SyncOptions;
+import net.gsantner.markor.sync.SyncUtil;
 import net.gsantner.markor.util.ShortcutUtils;
 import net.gsantner.opoc.format.GsTextUtils;
 import net.gsantner.opoc.frontend.filebrowser.GsFileBrowserListAdapter;
@@ -1379,11 +1380,30 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
     }
 
     public int getWebDavTimeoutSeconds() {
-        return getInt(R.string.pref_key__webdav_timeout_seconds, 60);
+        // The value is stored as a string by the text preference, but restored
+        // backups or older versions may have written a number, so read it
+        // independently of the stored type
+        return SyncUtil.parseTimeoutSeconds(
+                getDefaultPreferences().getAll().get(rstr(R.string.pref_key__webdav_timeout_seconds)), 60);
     }
 
     public void setWebDavTimeoutSeconds(final int value) {
-        setInt(R.string.pref_key__webdav_timeout_seconds, value);
+        // Must be stored as a string: the preference reads it back with
+        // getString, writing a number crashed the settings with a
+        // ClassCastException
+        setString(R.string.pref_key__webdav_timeout_seconds, String.valueOf(value));
+    }
+
+    /**
+     * Convert a WebDAV timeout that was stored with the wrong type (a number)
+     * back to a string. Runs once at app start, before any preference screen
+     * can read it with getString and crash.
+     */
+    public void normalizeWebDavTimeoutType() {
+        final Object value = getDefaultPreferences().getAll().get(rstr(R.string.pref_key__webdav_timeout_seconds));
+        if (value instanceof Number) {
+            setString(R.string.pref_key__webdav_timeout_seconds, String.valueOf(value));
+        }
     }
 
     public boolean isWebDavAllowCleartext() {

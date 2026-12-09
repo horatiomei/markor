@@ -17,6 +17,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class SyncUtilTest {
 
     @Test
+    public void timeoutIsParsedIndependentlyOfTheStoredType() {
+        assertThat(SyncUtil.parseTimeoutSeconds("90", 60)).isEqualTo(90);
+        assertThat(SyncUtil.parseTimeoutSeconds(Integer.valueOf(120), 60)).isEqualTo(120);
+        assertThat(SyncUtil.parseTimeoutSeconds(Long.valueOf(45L), 60)).isEqualTo(45);
+        assertThat(SyncUtil.parseTimeoutSeconds(Double.valueOf(30.0), 60)).isEqualTo(30);
+        assertThat(SyncUtil.parseTimeoutSeconds(" not a number ", 60)).isEqualTo(60);
+        assertThat(SyncUtil.parseTimeoutSeconds("", 60)).isEqualTo(60);
+        assertThat(SyncUtil.parseTimeoutSeconds(null, 60)).isEqualTo(60);
+    }
+
+    @Test
     public void relativePathUsesForwardSlashes() {
         final File root = new File("/storage/emulated/0/Documents/markor");
         final File file = new File(root, "notes/sub/todo.md");

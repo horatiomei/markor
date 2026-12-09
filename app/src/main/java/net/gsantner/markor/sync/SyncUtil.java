@@ -28,6 +28,26 @@ public class SyncUtil {
             ".markor/meta/"
     );
 
+    /**
+     * Parse a value that may be stored as string or as number into seconds.
+     * The WebDAV timeout is edited in a text preference which stores strings,
+     * but restored backups or older versions may have written a number.
+     *
+     * @return the parsed value or the fallback if it cannot be parsed
+     */
+    public static int parseTimeoutSeconds(final Object value, final int fallback) {
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        if (value instanceof String) {
+            try {
+                return Integer.parseInt(((String) value).trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return fallback;
+    }
+
     public static String sha256(final byte[] data) {
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");

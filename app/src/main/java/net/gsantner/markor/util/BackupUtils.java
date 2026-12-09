@@ -34,6 +34,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import org.json.JSONObject;
+
+import java.util.Iterator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -286,7 +289,48 @@ public class BackupUtils extends GsBackupUtils {
             loadBackupFromZip(context, backupFile);
             return;
         }
-        GsBackupUtils.loadBackup(context, backupFile);
+        // Restore from a sanitized copy, the original backup file is not modified
+        final File sanitized = new File(context.getCacheDir(), "restore-settings.json");
+        try (final InputStream in = new FileInputStream(backupFile);
+             final OutputStream out = new FileOutputStream(sanitized)) {
+            copy(in, out);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        sanitizeSettingsJson(context, sanitized);
+        GsBackupUtils.loadBackup(context, sanitized);
+    }
+
+    /**
+     * Older versions stored some preferences with a type that the preference
+     * user interface cannot read back (the WebDAV timeout as a number instead
+     * of a string). Restoring such a backup crashed the settings with a
+     * ClassCastException, so coerce the known keys to their expected type.
+     */
+    private static void sanitizeSettingsJson(final Context context, final File settingsJson) {
+        try {
+            final JSONObject json = new JSONObject(GsFileUtils.readTextFileFast(settingsJson).first);
+            final String timeoutKey = AppSettings.get(context).rstr(R.string.pref_key__webdav_timeout_seconds);
+            boolean changed = false;
+            for (final Iterator<String> prefNames = json.keys(); prefNames.hasNext(); ) {
+                final JSONObject pref = json.optJSONObject(prefNames.next());
+                if (pref == null) {
+                    continue;
+                }
+                final Object value = pref.opt(timeoutKey);
+                if (value != null && !(value instanceof String)) {
+                    pref.put(timeoutKey, String.valueOf(value));
+                    changed = true;
+                }
+            }
+            if (changed) {
+                try (final OutputStream out = new FileOutputStream(settingsJson)) {
+                    out.write(json.toString().getBytes("UTF-8"));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private static void loadBackupFromZip(final Context context, final File zipFile) {
@@ -325,6 +369,7 @@ public class BackupUtils extends GsBackupUtils {
 
         final File settingsJson = new File(extractDir, BACKUP_ZIP_SETTINGS);
         if (settingsJson.exists()) {
+            sanitizeSettingsJson(context, settingsJson);
             GsBackupUtils.loadBackup(context, settingsJson); // Restores the settings and restarts the app
         } else {
             Toast.makeText(context, R.string.failed_to_restore_settings_from_backup, Toast.LENGTH_SHORT).show();

@@ -48,6 +48,13 @@ public class ApplicationObject extends Application {
         } catch (Exception ignored) {
         }
 
+        // Convert a WebDAV timeout stored with the wrong type back to a string,
+        // restoring a backup written it as a number and crashed the settings
+        try {
+            _appSettings.normalizeWebDavTimeoutType();
+        } catch (Exception ignored) {
+        }
+
         // One time migration of todo/quicknote into the app directory (.markor)
         try {
             _appSettings.migrateTodoQuickNoteFiles();

@@ -275,11 +275,6 @@ public class SettingsActivity extends MarkorBaseActivity {
                 doUpdatePreferences();
             } else if (eq(key, R.string.pref_key__webdav_remote_directory)) {
                 _appSettings.setWebDavRemoteDirectory(prefs.getString(key, ""));
-            } else if (eq(key, R.string.pref_key__webdav_timeout_seconds)) {
-                try {
-                    _appSettings.setWebDavTimeoutSeconds(Integer.parseInt(prefs.getString(key, "20")));
-                } catch (NumberFormatException ignored) {
-                }
             } else if (eq(key, R.string.pref_key__webdav_allow_cleartext)) {
                 _appSettings.setWebDavAllowCleartext(prefs.getBoolean(key, false));
             } else if (eq(key, R.string.pref_key__sync_enabled)) {
