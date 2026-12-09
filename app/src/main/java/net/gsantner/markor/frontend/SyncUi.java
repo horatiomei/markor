@@ -19,7 +19,9 @@ import net.gsantner.markor.activity.MainActivity;
 import net.gsantner.markor.model.AppSettings;
 import net.gsantner.markor.sync.SyncLog;
 import net.gsantner.markor.sync.SyncManager;
+import net.gsantner.markor.sync.SyncUtil;
 import net.gsantner.markor.sync.WebDavClient;
+import net.gsantner.markor.util.CrashCapture;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -131,6 +133,19 @@ public class SyncUi {
                     text.append("  (").append(entry.message).append(")");
                 }
                 text.append("\n");
+            }
+        }
+
+        // Show the stack trace of the last crash, if there was one
+        final java.io.File crashFile = CrashCapture.crashFile(activity);
+        if (crashFile != null) {
+            try {
+                final String crash = new String(SyncUtil.readFile(crashFile), "UTF-8");
+                if (!crash.trim().isEmpty()) {
+                    text.append("\n").append(activity.getString(R.string.sync_crash_header)).append("\n");
+                    text.append(crash.length() > 6000 ? crash.substring(crash.length() - 6000) : crash);
+                }
+            } catch (Exception ignored) {
             }
         }
         final TextView view = new TextView(activity);

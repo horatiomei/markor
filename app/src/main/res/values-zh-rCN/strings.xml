@@ -555,6 +555,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_done">完成</string>
     <string name="sync_errors">%1$d 个错误</string>
     <string name="sync_log_empty">还没有同步记录</string>
+    <string name="sync_crash_header">上次崩溃：</string>
 
     <!-- 备份 -->
     <string name="backup_target">备份位置</string>

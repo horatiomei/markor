@@ -12,6 +12,7 @@ import android.webkit.WebView;
 
 import net.gsantner.markor.model.AppSettings;
 import net.gsantner.markor.sync.SyncScheduler;
+import net.gsantner.markor.util.CrashCapture;
 
 public class ApplicationObject extends Application {
     // Make resources not marked as unused
@@ -40,6 +41,12 @@ public class ApplicationObject extends Application {
         super.onCreate();
         _app = this;
         _appSettings = new AppSettings(getApplicationContext());
+
+        // Capture uncaught exceptions so that they can be reported
+        try {
+            CrashCapture.install(this);
+        } catch (Exception ignored) {
+        }
 
         // One time migration of todo/quicknote into the app directory (.markor)
         try {

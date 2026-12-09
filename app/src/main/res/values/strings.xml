@@ -584,6 +584,7 @@ work. If not, see <https://creativecommons.org/publicdomain/zero/1.0/>.
     <string name="sync_done">Done</string>
     <string name="sync_errors">%1$d error(s)</string>
     <string name="sync_log_empty">No synchronization has been run yet</string>
+    <string name="sync_crash_header">Last crash:</string>
 
     <!-- Backup -->
     <string name="backup_target">Backup location</string>
