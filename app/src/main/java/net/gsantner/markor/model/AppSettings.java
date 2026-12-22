@@ -1344,16 +1344,18 @@ public class AppSettings extends GsSharedPreferencesPropertyBackend {
      */
     public boolean setWebDavPassword(final String value) {
         final String password = value != null ? value : "";
+        boolean encrypted = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                if (new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password)) {
-                    return true;
-                }
+                encrypted = new PasswordStore(getContext()).storeKey(password, R.string.pref_key__webdav_password);
             } catch (Exception ignored) {
             }
         }
+        // Always keep a plain-text fallback in the app preferences. On older Android versions
+        // the encrypted keystore may fail to load the key back, in which case we fall back to
+        // the plain text instead of losing the password completely.
         setString(R.string.pref_key__webdav_password, password);
-        return false;
+        return encrypted;
     }
 
     /**
