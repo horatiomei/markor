@@ -81,28 +81,21 @@ public class WebDavClient {
     public void testConnection() throws IOException {
         IOException lastError = null;
         for (final String candidate : new String[]{_baseUrl, _baseUrl + "/"}) {
-            boolean triedWithoutBody = false;
-            for (int attempt = 0; attempt < 2; attempt++) {
+            // Try first without a request body: RFC 4918 allows a body-less PROPFIND and most
+            // servers accept it. Only retry with a body if the server rejects the first attempt.
+            for (final boolean withBody : new boolean[]{false, true}) {
                 final HttpURLConnection con = openConnection(candidate, "PROPFIND");
                 con.setRequestProperty("Depth", "0");
-                final String body;
-                if (attempt == 0 && !triedWithoutBody) {
+                if (withBody) {
                     con.setDoOutput(true);
                     writeBody(con, propfindBody());
-                    body = null;
-                } else {
-                    triedWithoutBody = true;
-                    body = "";
                 }
                 final int code;
                 try {
                     code = con.getResponseCode();
                 } catch (IOException e) {
                     con.disconnect();
-                    if (attempt == 0) {
-                        continue; // retry without body
-                    }
-                    throw e;
+                    continue; // retry without/with body
                 }
                 final String challenge = con.getHeaderField("WWW-Authenticate");
                 final String respBody = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
@@ -113,7 +106,7 @@ public class WebDavClient {
                 lastError = describeError(candidate, code, challenge, respBody);
                 if (code != HttpURLConnection.HTTP_NOT_FOUND && code != HttpURLConnection.HTTP_BAD_METHOD
                         && code != HttpURLConnection.HTTP_UNAUTHORIZED && code != 403) {
-                    break; // No point in trying other variants or another attempt
+                    break; // No point in trying other variants or another body variant
                 }
             }
         }
@@ -159,31 +152,22 @@ public class WebDavClient {
         IOException lastError = null;
         // Some servers only accept collections with a trailing slash, others without
         for (final String url : urlVariants(path)) {
-            // Try first with a request body (RFC 4918 allows a body to specify which props to fetch).
-            // On some older devices/servers a body on PROPFIND is rejected ("does not support writing"),
-            // in that case retry without a body - the server should then return all properties.
-            boolean triedWithoutBody = false;
-            for (int attempt = 0; attempt < 2; attempt++) {
+            // Try first without a request body: RFC 4918 allows a body-less PROPFIND and most
+            // servers accept it. On older Android versions a body on PROPFIND can be rejected
+            // ("PROPFIND does not support writing"), in that case retry with a body.
+            for (final boolean withBody : new boolean[]{false, true}) {
                 final HttpURLConnection con = openConnection(url, "PROPFIND");
                 con.setRequestProperty("Depth", depth);
-                final String body;
-                if (attempt == 0 && !triedWithoutBody) {
+                if (withBody) {
                     con.setDoOutput(true);
                     writeBody(con, propfindBody());
-                    body = null;
-                } else {
-                    triedWithoutBody = true;
-                    body = "";
                 }
                 final int code;
                 try {
                     code = con.getResponseCode();
                 } catch (IOException e) {
                     con.disconnect();
-                    if (attempt == 0) {
-                        continue; // retry without body
-                    }
-                    throw e;
+                    continue; // retry without/with body
                 }
                 final String respBody = readBody(con, code >= 400 ? con.getErrorStream() : con.getInputStream());
                 con.disconnect();
@@ -196,7 +180,7 @@ public class WebDavClient {
                 }
                 lastError = new IOException("Server error (HTTP " + code + "): " + respBody);
                 if (code != HttpURLConnection.HTTP_NOT_FOUND && code != HttpURLConnection.HTTP_BAD_METHOD) {
-                    break; // No point in trying the other url variant or another attempt
+                    break; // No point in trying the other url variant or another body variant
                 }
             }
         }
@@ -361,21 +345,16 @@ public class WebDavClient {
             // Some Android versions only allow a fixed set of methods. Fall back to setting the
             // internal field directly via reflection so that WebDAV methods (PROPFIND, MKCOL,
             // MOVE, ...) can be used on older devices as well.
-            for (final String fieldName : new String[]{"method", "delegate"}) {
+            for (final String fieldName : new String[]{"method", "delegate", "httpEngine"}) {
                 try {
                     final java.lang.reflect.Field field = HttpURLConnection.class.getDeclaredField(fieldName);
                     field.setAccessible(true);
-                    final Object current = field.get(con);
-                    if (current instanceof String) {
-                        field.set(con, method);
-                        return;
-                    }
+                    field.set(con, method);
+                    return;
                 } catch (final Exception ignored2) {
                 }
             }
-            // Last resort: use POST with an override header, some servers/proxies honour it
-            con.setRequestProperty("X-HTTP-Method-Override", method);
-            con.setRequestMethod("POST");
+            throw new IOException("Cannot set request method "" + method + "" on this Android version");
         }
     }
 
