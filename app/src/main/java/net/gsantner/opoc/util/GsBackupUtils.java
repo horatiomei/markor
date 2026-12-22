@@ -11,6 +11,8 @@ package net.gsantner.opoc.util;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.util.Log;
@@ -153,14 +155,16 @@ public class GsBackupUtils {
             file.write(jsonRoot.toString(2));
             file.flush();
             file.close();
-            Toast.makeText(context, "✔️ " + targetJsonFile.getName(), Toast.LENGTH_SHORT).show();
+            new Handler(Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context, "✔️ " + targetJsonFile.getName(), Toast.LENGTH_SHORT).show());
         } catch (Exception e) {
             // Attempt to delete file if it exists
             if (targetJsonFile.exists()) {
                 targetJsonFile.delete();
             }
             Log.e(LOG_PREFIX, e.getMessage());
-            Toast.makeText(context, cu.rstr(context, "failed_to_create_backup", true), Toast.LENGTH_SHORT).show();
+            new Handler(Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context, cu.rstr(context, "failed_to_create_backup", true), Toast.LENGTH_SHORT).show());
         }
     }
 
@@ -215,7 +219,8 @@ public class GsBackupUtils {
             }
             System.exit(0);
         } catch (Exception e) {
-            Toast.makeText(context, GsContextUtils.instance.rstr(context, "failed_to_restore_settings_from_backup", true), Toast.LENGTH_SHORT).show();
+            new Handler(Looper.getMainLooper()).post(() ->
+                    Toast.makeText(context, GsContextUtils.instance.rstr(context, "failed_to_restore_settings_from_backup", true), Toast.LENGTH_SHORT).show());
         }
     }
 }

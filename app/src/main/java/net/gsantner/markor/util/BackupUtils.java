@@ -353,7 +353,7 @@ public class BackupUtils extends GsBackupUtils {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            Toast.makeText(context, R.string.failed_to_restore_settings_from_backup, Toast.LENGTH_SHORT).show();
+            showToast(context, context.getString(R.string.failed_to_restore_settings_from_backup));
             return;
         }
 
@@ -372,7 +372,7 @@ public class BackupUtils extends GsBackupUtils {
             sanitizeSettingsJson(context, settingsJson);
             GsBackupUtils.loadBackup(context, settingsJson); // Restores the settings and restarts the app
         } else {
-            Toast.makeText(context, R.string.failed_to_restore_settings_from_backup, Toast.LENGTH_SHORT).show();
+            showToast(context, context.getString(R.string.failed_to_restore_settings_from_backup));
         }
     }
 
