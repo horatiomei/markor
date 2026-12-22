@@ -354,7 +354,7 @@ public class WebDavClient {
                 } catch (final Exception ignored2) {
                 }
             }
-            throw new IOException("Cannot set request method "" + method + "" on this Android version");
+            throw new IOException("Cannot set request method " + method + " on this Android version");
         }
     }
 
